@@ -1,0 +1,3108 @@
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WORLD 0-0">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="8BIT CHRISTMAS ADVENTURE">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>WORLD 0-0 - THE LOST CHRISTMAS STAR</title>
+<style>
+/* =====================================================================
+   WORLD 0-0 : THE LOST CHRISTMAS STAR  /  style
+   ===================================================================== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;-moz-user-select:none;user-select:none;
+  -webkit-touch-callout:none}
+
+:root{
+  --ink:#f8f8f8;
+  --dim:#9a9ab0;
+  --red:#e03030;
+  --green:#3cc04c;
+  --gold:#ffd24a;
+  --blue:#2038a8;
+  --panel:#101024;
+  --jp:"DotGothic16","Hiragino Kaku Gothic ProN","Yu Gothic",-apple-system,sans-serif;
+  --en:"Courier New",ui-monospace,monospace;
+}
+
+html,body{
+  width:100%;height:100%;
+  background:#000;color:var(--ink);
+  font-family:var(--jp);
+  overflow:hidden;
+  overscroll-behavior:none;
+  touch-action:none;
+}
+
+#app{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:radial-gradient(circle at 50% 35%,#141428 0%,#000 70%);
+}
+
+/* ---------- 画面 ---------- */
+#stage{
+  position:relative;
+  flex:0 0 auto;
+  line-height:0;
+  box-shadow:0 0 0 4px #1a1a2e,0 0 28px rgba(60,120,255,.18);
+  background:#000;
+}
+#screen{
+  display:block;
+  image-rendering:pixelated;
+  image-rendering:-moz-crisp-edges;
+  image-rendering:crisp-edges;
+}
+#scanlines{
+  position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.20) 0 1px,rgba(0,0,0,0) 1px 3px);
+  mix-blend-mode:multiply;opacity:.55;
+}
+#fader{
+  position:absolute;inset:0;pointer-events:none;
+  background:#000;opacity:0;transition:opacity .25s linear;
+}
+#fader.flash{background:#fff}
+
+/* 揺れ・グリッチ */
+#stage.shake{animation:shake .32s steps(2) infinite}
+@keyframes shake{
+  0%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}
+  50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,-2px)}
+  100%{transform:translate(1px,1px)}
+}
+#stage.glitch #screen{animation:glx .2s steps(3) infinite}
+@keyframes glx{
+  0%{filter:none}
+  40%{filter:hue-rotate(25deg) saturate(1.6)}
+  70%{filter:invert(.12) contrast(1.4)}
+  100%{filter:none}
+}
+
+/* ---------- オーバーレイ ---------- */
+.overlay{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  line-height:1.5;
+  padding:4%;
+  z-index:5;
+}
+.overlay.overlay-top{align-items:flex-start;justify-content:flex-end;padding:7% 3% 0 0}
+.overlay.hidden{display:none}
+/* 文章・ヒントはタップを邪魔しない */
+#overlay-text,#overlay-hint{pointer-events:none}
+/* エンディング用：上寄せ＋小さめ（絵を隠さない） */
+.overlay.overlay-endtop{align-items:flex-start;justify-content:center;padding-top:3%}
+.ov-inner.ending{
+  font-size:clamp(8px,2.05vw,11px);padding:8px 11px;line-height:1.48;
+  border-color:var(--gold);max-width:92%;
+}
+
+.ov-inner{
+  max-width:94%;
+  background:rgba(4,6,20,.90);
+  border:3px solid var(--ink);
+  box-shadow:0 0 0 3px #000,inset 0 0 0 1px rgba(255,255,255,.12);
+  padding:14px 16px;
+  text-align:center;
+  font-size:clamp(11px,2.9vw,15px);
+  letter-spacing:.04em;
+  white-space:pre-line;
+}
+.ov-inner.hint{
+  text-align:left;border-color:var(--gold);color:#fff8dc;
+  border-width:2px;padding:7px 9px;
+  background:rgba(4,6,20,.82);
+  max-width:min(46%,210px);
+  font-size:clamp(8px,2.1vw,11px);line-height:1.45;
+}
+.ov-inner.hint b{color:var(--gold);letter-spacing:.08em}
+#ov-text-body .em{color:var(--gold)}
+#ov-text-body .err{color:var(--red)}
+
+/* ---------- コード入力 ---------- */
+.ov-inner.code{padding:12px;width:min(420px,96%);border-color:var(--gold)}
+#code-prompt{font-size:clamp(10px,2.6vw,13px);color:#ffe9a8;margin-bottom:8px}
+#code-display{
+  font-family:var(--en);font-weight:bold;
+  font-size:clamp(20px,7vw,34px);letter-spacing:.34em;
+  color:#fff;margin:2px 0 6px;min-height:1.2em;
+  text-shadow:0 0 8px rgba(255,210,74,.55);
+}
+#code-error{color:var(--red);font-size:clamp(9px,2.4vw,12px);min-height:1.3em;margin-bottom:6px}
+#code-keys{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#code-keys.digits{grid-template-columns:repeat(5,1fr)}
+.kbtn{
+  font-family:var(--en);font-weight:bold;
+  font-size:clamp(11px,3vw,15px);
+  padding:8px 0;color:#fff;
+  background:#1c2050;border:2px solid #4a55a8;
+  cursor:pointer;
+}
+.kbtn:active{background:var(--gold);color:#201400;border-color:#fff}
+.code-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.kbtn.wide{padding:10px 0}
+.kbtn.ok{background:#1c5020;border-color:var(--green)}
+
+/* ---------- タッチ操作 ---------- */
+#touch{
+  display:none;
+  width:100%;max-width:560px;
+  padding:10px 14px 4px;
+  justify-content:space-between;align-items:flex-end;
+  gap:10px;
+}
+body.touch #touch{display:flex}
+.tpad,.tact{display:flex;gap:8px;align-items:flex-end}
+.tbtn{
+  width:62px;height:52px;
+  font-size:18px;color:#fff;
+  background:rgba(30,34,70,.92);
+  border:3px solid #5a66c0;
+  font-family:var(--en);font-weight:bold;
+  cursor:pointer;
+  touch-action:none;
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;
+}
+.tbtn.round{width:64px;height:64px;border-radius:50%;font-size:22px;background:rgba(120,24,32,.92);border-color:#e05060}
+.tbtn:active{background:var(--gold);color:#201400}
+
+/* ---------- フッタ ---------- */
+#bar{
+  width:100%;max-width:700px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;
+  font-family:var(--en);font-size:10px;color:var(--dim);
+}
+#bar button{
+  font-family:var(--en);font-size:10px;
+  background:#16182e;color:var(--dim);
+  border:2px solid #2e3356;padding:5px 8px;cursor:pointer;
+}
+#bar button:active{color:#fff;border-color:var(--gold)}
+#bar-info{flex:1;text-align:center;letter-spacing:.02em}
+body.touch #bar-info{display:none}
+
+/* ---------- 起動ゲート ---------- */
+#boot{
+  position:fixed;inset:0;z-index:50;
+  display:flex;align-items:center;justify-content:center;
+  background:#000;text-align:center;padding:20px;
+}
+#boot.gone{display:none}
+.boot-inner h1{
+  font-family:var(--en);font-size:clamp(34px,11vw,64px);
+  color:var(--gold);letter-spacing:.08em;
+  text-shadow:0 4px 0 #a06400,0 0 22px rgba(255,210,74,.45);
+}
+.boot-inner h2{
+  font-family:var(--en);font-size:clamp(11px,3.6vw,18px);
+  color:#fff;letter-spacing:.22em;margin-top:8px;
+}
+.boot-note{color:var(--dim);font-size:10px;letter-spacing:.3em;margin-top:14px;font-family:var(--en)}
+#boot-start{
+  margin-top:26px;
+  font-family:var(--en);font-weight:bold;font-size:clamp(14px,4.4vw,20px);
+  color:#201400;background:var(--gold);
+  border:4px solid #fff;padding:12px 26px;cursor:pointer;
+  animation:blink 1.1s steps(2) infinite;
+}
+@keyframes blink{0%,60%{opacity:1}61%,100%{opacity:.45}}
+.boot-small{margin-top:20px;color:#6f7392;font-size:10px;line-height:1.8}
+
+/* ---------- 横向き・小型端末 ---------- */
+@media (max-height:520px){
+  #bar{display:none}
+  #touch{padding:4px 10px 0}
+  .tbtn{height:44px;width:56px}
+  .tbtn.round{width:54px;height:54px}
+}
+
+</style>
+<div id="app">
+
+  <!-- ===== ゲーム画面 ===== -->
+  <div id="stage">
+    <canvas id="screen" width="256" height="224"></canvas>
+
+    <!-- 走査線 -->
+    <div id="scanlines"></div>
+
+    <!-- 日本語テキスト用オーバーレイ -->
+    <div id="overlay-text" class="overlay hidden">
+      <div class="ov-inner">
+        <p id="ov-text-body"></p>
+      </div>
+    </div>
+
+    <!-- ヒント表示 -->
+    <div id="overlay-hint" class="overlay overlay-top hidden">
+      <div class="ov-inner hint">
+        <p id="ov-hint-body"></p>
+      </div>
+    </div>
+
+    <!-- 暗号・コード入力 -->
+    <div id="overlay-code" class="overlay hidden">
+      <div class="ov-inner code">
+        <p id="code-prompt"></p>
+        <div id="code-display"></div>
+        <p id="code-error"></p>
+        <div id="code-keys"></div>
+        <div class="code-actions">
+          <button type="button" id="code-del" class="kbtn wide">DEL</button>
+          <button type="button" id="code-ok" class="kbtn wide ok">ENTER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 全画面フラッシュ / 暗転 -->
+    <div id="fader"></div>
+  </div>
+
+  <!-- ===== タッチ操作 ===== -->
+  <div id="touch">
+    <div class="tpad">
+      <button type="button" class="tbtn" data-key="left"  aria-label="左">&#9664;</button>
+      <button type="button" class="tbtn" data-key="down"  aria-label="下">&#9660;</button>
+      <button type="button" class="tbtn" data-key="right" aria-label="右">&#9654;</button>
+    </div>
+    <div class="tact">
+      <button type="button" class="tbtn round" data-key="hit"  aria-label="たたく">B</button>
+      <button type="button" class="tbtn round" data-key="jump" aria-label="ジャンプ">A</button>
+    </div>
+  </div>
+
+  <!-- ===== フッタ ===== -->
+  <div id="bar">
+    <button type="button" id="btn-sound">&#9834; SOUND ON</button>
+    <span id="bar-info">&#9654; / &#9664; UGOKU&nbsp;&nbsp;SPACE JUMP&nbsp;&nbsp;Z TATAKU&nbsp;&nbsp;&#9660; DOKAN</span>
+    <button type="button" id="btn-reset">RESET</button>
+  </div>
+
+</div>
+
+<!-- ===== 起動ゲート（音声を鳴らすためのユーザー操作） ===== -->
+<div id="boot">
+  <div class="boot-inner">
+    <h1>WORLD 0-0</h1>
+    <h2>THE LOST CHRISTMAS STAR</h2>
+    <p class="boot-note">8BIT CHRISTMAS ADVENTURE</p>
+    <button type="button" id="boot-start">PUSH START</button>
+    <p class="boot-small">※ 音が出ます / イヤホン推奨<br>※ スマホは横向きでも遊べます</p>
+  </div>
+</div>
+<script>
+/* js/config.js */
+/* =====================================================================
+   WORLD 0-0 : THE LOST CHRISTMAS STAR
+   ★★★ 設定ファイル ★★★
+   ここだけ書き換えれば、暗号・ヒント・メッセージをすべて変更できます。
+   （このファイルを保存したらブラウザをリロードするだけ）
+   ===================================================================== */
+
+const CONFIG = {
+
+  /* ------------------------------------------------------------------
+     1. プレイヤー（贈る相手）の名前
+        エンディングとタイトルに表示されます。
+     ------------------------------------------------------------------ */
+  playerName: 'YUSUKE',
+
+  /* ------------------------------------------------------------------
+     2. WORLD 0-0 の暗号 ＝ 現実のコイン5枚
+        order     : ゲーム内に表示する記号の順番
+        symbol    : 画面とコイン表面に出る記号（ドット絵キー）
+        label     : コイン表面の英字ラベル
+        letter    : コイン裏面に書く文字（これを順に並べたものが答え）
+        answer    : 入力すべき答え（letter を order 順に並べたもの）
+        ※ letter を変えたら answer も必ず合わせてください
+     ------------------------------------------------------------------ */
+  cipher: {
+    coins: [
+      { symbol: 'star',   label: 'STAR',   letter: 'H' },
+      { symbol: 'snow',   label: 'SNOW',   letter: 'O' },
+      { symbol: 'bell',   label: 'BELL',   letter: 'S' },
+      { symbol: 'gift',   label: 'GIFT',   letter: 'H' },
+      { symbol: 'candle', label: 'CANDLE', letter: 'I' }
+    ],
+    answer: 'HOSHI',
+    // 暗号入力パネルの上に出る案内文
+    prompt: '5まいのコインを ★ ❄ 🔔 🎁 🕯 の じゅんに ならべて\nうらの もじを よみとれ',
+    // 間違えたときのメッセージ
+    wrong: 'ちがう… もういちど コインを よくみて'
+  },
+
+  /* ------------------------------------------------------------------
+     3. BONUS STAGE ＝ 現実の土管3つ
+        hints    : ゲーム画面に表示する謎解きヒント（行ごと）
+        correct  : 正解の土管（0=A / 1=B / 2=C）※演出用
+        code     : 正解の土管の中に書いておく解除コード
+     ------------------------------------------------------------------ */
+  bonus: {
+    hints: [
+      'ヒント 1 : スターが おちた ひは 12がつ23にち',
+      'ヒント 2 : その ひづけを ひとけたずつ かけあわせろ',
+      'ヒント 3 : でた かずの けたを たせば どかんの ばんごう'
+    ],
+    correct: 2,
+    code: '1225',
+    prompt: 'どかんの なかに かかれた\nかいじょコードを にゅうりょく',
+    wrong: 'からっぽだ… べつの どかんを さがそう'
+  },
+
+  /* ------------------------------------------------------------------
+     4. エンディングの特別メッセージ
+        行ごとに配列で。長くしても自動で折り返します。
+     ------------------------------------------------------------------ */
+  ending: {
+    title: 'MERRY CHRISTMAS',
+    lines: [
+      'この ステージは',
+      'せかいで ただ ひとりの',
+      'プレイヤーの ために つくられた。',
+      '',
+      'うしなわれた クリスマススターは',
+      'いま きみの てのなかに ある。',
+      '',
+      'すてきな クリスマスを。'
+    ],
+    // 署名（空文字にすると非表示）
+    from: "FROM : 3 SANTA's"
+  },
+
+  /* ------------------------------------------------------------------
+     5. ゲーム全体のゆるい設定
+     ------------------------------------------------------------------ */
+  options: {
+    skipTitle: false,     // true にするとタイトルを飛ばす
+    startMuted: false,    // true にすると最初から音を切る
+    saveProgress: true    // 進行状況を localStorage に保存する
+  }
+};
+
+</script>
+<script>
+/* js/font.js */
+/* =====================================================================
+   font.js — 自作 5x7 ビットマップフォント（英数記号）
+   日本語は DOM オーバーレイ側で表示する
+   ===================================================================== */
+const FONT = (() => {
+  const G = {
+    'A':['.###.','#...#','#...#','#####','#...#','#...#','#...#'],
+    'B':['####.','#...#','#...#','####.','#...#','#...#','####.'],
+    'C':['.###.','#...#','#....','#....','#....','#...#','.###.'],
+    'D':['####.','#...#','#...#','#...#','#...#','#...#','####.'],
+    'E':['#####','#....','#....','####.','#....','#....','#####'],
+    'F':['#####','#....','#....','####.','#....','#....','#....'],
+    'G':['.###.','#...#','#....','#.###','#...#','#...#','.###.'],
+    'H':['#...#','#...#','#...#','#####','#...#','#...#','#...#'],
+    'I':['.###.','..#..','..#..','..#..','..#..','..#..','.###.'],
+    'J':['..###','...#.','...#.','...#.','...#.','#..#.','.##..'],
+    'K':['#...#','#..#.','#.#..','##...','#.#..','#..#.','#...#'],
+    'L':['#....','#....','#....','#....','#....','#....','#####'],
+    'M':['#...#','##.##','#.#.#','#...#','#...#','#...#','#...#'],
+    'N':['#...#','##..#','#.#.#','#..##','#...#','#...#','#...#'],
+    'O':['.###.','#...#','#...#','#...#','#...#','#...#','.###.'],
+    'P':['####.','#...#','#...#','####.','#....','#....','#....'],
+    'Q':['.###.','#...#','#...#','#...#','#.#.#','#..#.','.##.#'],
+    'R':['####.','#...#','#...#','####.','#.#..','#..#.','#...#'],
+    'S':['.####','#....','#....','.###.','....#','....#','####.'],
+    'T':['#####','..#..','..#..','..#..','..#..','..#..','..#..'],
+    'U':['#...#','#...#','#...#','#...#','#...#','#...#','.###.'],
+    'V':['#...#','#...#','#...#','#...#','#...#','.#.#.','..#..'],
+    'W':['#...#','#...#','#...#','#...#','#.#.#','##.##','#...#'],
+    'X':['#...#','#...#','.#.#.','..#..','.#.#.','#...#','#...#'],
+    'Y':['#...#','#...#','.#.#.','..#..','..#..','..#..','..#..'],
+    'Z':['#####','....#','...#.','..#..','.#...','#....','#####'],
+    '0':['.###.','#...#','#..##','#.#.#','##..#','#...#','.###.'],
+    '1':['..#..','.##..','..#..','..#..','..#..','..#..','.###.'],
+    '2':['.###.','#...#','....#','...#.','..#..','.#...','#####'],
+    '3':['####.','....#','....#','.###.','....#','....#','####.'],
+    '4':['...#.','..##.','.#.#.','#..#.','#####','...#.','...#.'],
+    '5':['#####','#....','####.','....#','....#','#...#','.###.'],
+    '6':['..##.','.#...','#....','####.','#...#','#...#','.###.'],
+    '7':['#####','....#','...#.','..#..','.#...','.#...','.#...'],
+    '8':['.###.','#...#','#...#','.###.','#...#','#...#','.###.'],
+    '9':['.###.','#...#','#...#','.####','....#','...#.','.##..'],
+    ' ':['.....','.....','.....','.....','.....','.....','.....'],
+    '-':['.....','.....','.....','#####','.....','.....','.....'],
+    '_':['.....','.....','.....','.....','.....','.....','#####'],
+    '.':['.....','.....','.....','.....','.....','.##..','.##..'],
+    ',':['.....','.....','.....','.....','.##..','.##..','.#...'],
+    ':':['.....','.##..','.##..','.....','.##..','.##..','.....'],
+    '!':['..#..','..#..','..#..','..#..','..#..','.....','..#..'],
+    '?':['.###.','#...#','....#','..##.','..#..','.....','..#..'],
+    '+':['.....','..#..','..#..','#####','..#..','..#..','.....'],
+    '=':['.....','.....','#####','.....','#####','.....','.....'],
+    '/':['....#','...#.','...#.','..#..','.#...','.#...','#....'],
+    '*':['.....','#.#.#','.###.','#####','.###.','#.#.#','.....'],
+    '<':['...#.','..#..','.#...','#....','.#...','..#..','...#.'],
+    '>':['.#...','..#..','...#.','....#','...#.','..#..','.#...'],
+    '(':['..##.','.#...','.#...','.#...','.#...','.#...','..##.'],
+    ')':['.##..','...#.','...#.','...#.','...#.','...#.','.##..'],
+    '[':['.###.','.#...','.#...','.#...','.#...','.#...','.###.'],
+    ']':['.###.','...#.','...#.','...#.','...#.','...#.','.###.'],
+    '#':['.#.#.','#####','.#.#.','.#.#.','#####','.#.#.','.....'],
+    '%':['#...#','...#.','..#..','.###.','.#...','#....','#...#'],
+    "'":['..#..','..#..','.....','.....','.....','.....','.....'],
+    '"':['.#.#.','.#.#.','.....','.....','.....','.....','.....'],
+    // 記号グリフ（コイン・暗号表示用）
+    '@':['.....','..#..','.###.','#####','.###.','..#..','.....'], // ダイヤ
+    '^':['..#..','..#..','.###.','#####','.###.','..#..','..#..'], // 星（簡易）
+    '~':['.....','.#.#.','..#..','.###.','..#..','.#.#.','.....']  // 雪
+  };
+
+  const W = 5, H = 7;
+  const cache = new Map();
+
+  function glyph(ch){ return G[ch] || G['?']; }
+
+  /* テキスト画像を生成してキャッシュ（毎フレームの fillRect を避ける） */
+  function render(text, color, scale){
+    const key = text + '|' + color + '|' + scale;
+    let c = cache.get(key);
+    if (c) return c;
+    const cw = (W + 1) * scale, tw = Math.max(1, text.length * cw), th = H * scale;
+    c = document.createElement('canvas');
+    c.width = tw; c.height = th;
+    const g = c.getContext('2d');
+    g.fillStyle = color;
+    for (let i = 0; i < text.length; i++){
+      const rows = glyph(text[i].toUpperCase());
+      for (let y = 0; y < H; y++){
+        const row = rows[y];
+        let x = 0;
+        while (x < W){
+          if (row[x] === '#'){
+            let run = 1;
+            while (x + run < W && row[x + run] === '#') run++;
+            g.fillRect((i * cw) + x * scale, y * scale, run * scale, scale);
+            x += run;
+          } else x++;
+        }
+      }
+    }
+    if (cache.size > 400) cache.clear();
+    cache.set(key, c);
+    return c;
+  }
+
+  function draw(ctx, text, x, y, color, scale){
+    scale = scale || 1;
+    const img = render(String(text), color || '#fff', scale);
+    ctx.drawImage(img, Math.round(x), Math.round(y));
+    return img.width;
+  }
+
+  function drawCenter(ctx, text, cx, y, color, scale){
+    scale = scale || 1;
+    const w = String(text).length * (W + 1) * scale;
+    return draw(ctx, text, Math.round(cx - w / 2), y, color, scale);
+  }
+
+  function width(text, scale){ return String(text).length * (W + 1) * (scale || 1); }
+
+  return { draw, drawCenter, width, W, H };
+})();
+
+</script>
+<script>
+/* js/audio.js */
+/* =====================================================================
+   audio.js — オリジナル 8bit 効果音 + 簡易BGMシーケンサ（WebAudio）
+   外部音源ファイルなし。すべて波形合成。
+   ===================================================================== */
+const SND = (() => {
+  let ctx = null, master = null, sfxBus = null, bgmBus = null;
+  let muted = false, ready = false;
+  let noiseBuf = null;
+
+  /* ---------- 初期化（ユーザー操作後に呼ぶ） ---------- */
+  function init(){
+    if (ready) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
+    bgmBus = ctx.createGain(); bgmBus.gain.value = 0.34; bgmBus.connect(master);
+    // ノイズ音源
+    const len = ctx.sampleRate * 0.5;
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    ready = true;
+  }
+  function resume(){ if (ctx && ctx.state === 'suspended') ctx.resume(); }
+  function setMuted(m){ muted = m; if (master) master.gain.value = m ? 0 : 0.55; }
+  function isMuted(){ return muted; }
+
+  /* ---------- 基本波形 ---------- */
+  function tone(opt){
+    if (!ready || muted) return;
+    const t0 = ctx.currentTime + (opt.delay || 0);
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = opt.type || 'square';
+    o.frequency.setValueAtTime(opt.f, t0);
+    if (opt.f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, opt.f2), t0 + opt.d);
+    if (opt.detune) o.detune.value = opt.detune;
+    const v = (opt.v == null ? 0.3 : opt.v);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(v, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + opt.d);
+    o.connect(g); g.connect(opt.bus || sfxBus);
+    o.start(t0); o.stop(t0 + opt.d + 0.02);
+  }
+
+  function noise(opt){
+    if (!ready || muted) return;
+    const t0 = ctx.currentTime + (opt.delay || 0);
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = opt.filter || 'bandpass';
+    f.frequency.setValueAtTime(opt.f || 1200, t0);
+    if (opt.f2) f.frequency.exponentialRampToValueAtTime(Math.max(60, opt.f2), t0 + opt.d);
+    f.Q.value = opt.q == null ? 1.2 : opt.q;
+    const g = ctx.createGain();
+    const v = opt.v == null ? 0.26 : opt.v;
+    g.gain.setValueAtTime(v, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + opt.d);
+    s.connect(f); f.connect(g); g.connect(sfxBus);
+    s.start(t0); s.stop(t0 + opt.d + 0.02);
+  }
+
+  /* ---------- 効果音テーブル ---------- */
+  const SFX = {
+    jump(){ tone({type:'square', f:300, f2:720, d:0.16, v:0.26}); },
+    land(){ noise({f:420, f2:120, d:0.07, v:0.12}); },
+    coin(){ tone({type:'square', f:988, d:0.07, v:0.22});
+            tone({type:'square', f:1319, d:0.18, v:0.22, delay:0.07}); },
+    bump(){ tone({type:'triangle', f:180, f2:90, d:0.1, v:0.3});
+            noise({f:300, f2:140, d:0.08, v:0.1}); },
+    brick(){ noise({f:1800, f2:300, d:0.16, v:0.22, q:0.7});
+             tone({type:'square', f:260, f2:110, d:0.12, v:0.18}); },
+    stomp(){ noise({f:900, f2:180, d:0.13, v:0.22, q:0.8});
+             tone({type:'square', f:420, f2:120, d:0.1, v:0.2}); },
+    kick(){ tone({type:'square', f:520, f2:160, d:0.18, v:0.22}); },
+    hurt(){ tone({type:'square', f:420, f2:90, d:0.34, v:0.26});
+            noise({f:700, f2:120, d:0.3, v:0.12}); },
+    pipe(){ tone({type:'triangle', f:520, f2:90, d:0.42, v:0.28}); },
+    warp(){ for (let i = 0; i < 7; i++)
+              tone({type:'square', f:200 + i*130, f2:260 + i*160, d:0.1, v:0.17, delay:i*0.055}); },
+    select(){ tone({type:'square', f:760, d:0.05, v:0.18}); },
+    ok(){ [784,988,1175,1568].forEach((f,i) =>
+            tone({type:'square', f:f, d:0.16, v:0.22, delay:i*0.085})); },
+    error(){ tone({type:'square', f:200, d:0.12, v:0.26});
+             tone({type:'square', f:150, d:0.22, v:0.26, delay:0.13}); },
+    appear(){ [523,659,784,1047,1319].forEach((f,i) =>
+            tone({type:'triangle', f:f, d:0.3, v:0.2, delay:i*0.07})); },
+    star(){ for (let i = 0; i < 10; i++)
+              tone({type:'square', f:600 + i*110, d:0.08, v:0.16, delay:i*0.045}); },
+    starLost(){ for (let i = 0; i < 12; i++)
+              tone({type:'triangle', f:1600 - i*110, d:0.1, v:0.17, delay:i*0.05}); },
+    glitch(){ noise({filter:'highpass', f:900, f2:3200, d:0.3, v:0.2, q:0.4});
+              tone({type:'sawtooth', f:70, f2:420, d:0.3, v:0.14});
+              tone({type:'square', f:1300, f2:120, d:0.26, v:0.1, delay:0.08}); },
+    crash(){ noise({filter:'lowpass', f:2400, f2:120, d:0.8, v:0.3, q:0.3});
+             tone({type:'sawtooth', f:300, f2:40, d:0.8, v:0.16}); },
+    goal(){ [523,659,784,1047,784,1047,1319].forEach((f,i) =>
+             tone({type:'square', f:f, d:0.22, v:0.22, delay:i*0.12})); },
+    bell(){ tone({type:'triangle', f:1568, d:0.5, v:0.2});
+            tone({type:'triangle', f:2093, d:0.4, v:0.12, delay:0.03}); },
+    type(){ tone({type:'square', f:1400, d:0.02, v:0.08}); }
+  };
+  function play(name){ const f = SFX[name]; if (f) f(); }
+
+  /* ---------- 音名 → 周波数 ---------- */
+  const SEMI = {C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+  function freq(n){
+    const m = /^([A-G]#?)(-?\d)$/.exec(n);
+    if (!m) return 0;
+    return 440 * Math.pow(2, (SEMI[m[1]] + (parseInt(m[2],10) + 1) * 12 - 69) / 12);
+  }
+
+  /* ---------- BGM（オリジナル曲） ----------
+     '-' = 前の音を伸ばす / '.' = 休み                            */
+  const SONGS = {
+    // WORLD 1-1 / 1-? : 明るいクリスマス行進曲
+    overworld: { bpm: 142, step: 0.25, loop: true,
+      lead: ['G4','C5','E5','G5','E5','C5','D5','E5',
+             'F5','E5','D5','C5','D5','B4','C5','.',
+             'G4','C5','E5','G5','A5','G5','E5','C5',
+             'F5','G5','A5','G5','E5','D5','C5','.'],
+      bass: ['C3','.','G2','.','C3','.','G2','.',
+             'F2','.','C3','.','G2','.','G2','.',
+             'C3','.','G2','.','A2','.','E2','.',
+             'F2','.','C3','.','G2','.','C3','.'],
+      perc: ['h','.','h','h','.','h','h','.',
+             'h','.','h','h','.','h','h','.',
+             'h','.','h','h','.','h','h','.',
+             'h','.','h','h','h','h','h','h'] },
+    // 1-? 後半 : 不穏に崩れる
+    unstable: { bpm: 118, step: 0.25, loop: true, detune: -22,
+      lead: ['C5','.','B4','.','F#4','.','C5','.',
+             'B4','.','A#4','.','F4','.','.','.'],
+      bass: ['C3','.','.','C3','F#2','.','.','.',
+             'B2','.','.','B2','F2','.','.','.'],
+      perc: ['.','.','n','.','.','.','n','.',
+             '.','.','n','.','n','.','n','n'] },
+    // WORLD 0-0 : 虚無
+    voidsong: { bpm: 76, step: 0.5, loop: true,
+      lead: ['A4','.','.','.','C5','.','.','.','G4','.','.','.','.','.','.','.'],
+      bass: ['A2','.','.','.','F2','.','.','.','C2','.','.','.','E2','.','.','.'],
+      perc: ['.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.'] },
+    // WORLD 0-1 : 雪と星空
+    snowsong: { bpm: 96, step: 0.25, loop: true,
+      lead: ['E5','G5','B5','G5','E5','G5','B5','C6',
+             'B5','G5','E5','G5','D5','E5','G5','.',
+             'C5','E5','G5','E5','A4','C5','E5','G5',
+             'F5','E5','D5','C5','D5','E5','.','.'],
+      bass: ['C3','.','.','.','G2','.','.','.',
+             'A2','.','.','.','E2','.','.','.',
+             'F2','.','.','.','C3','.','.','.',
+             'G2','.','.','.','G2','.','.','.'],
+      perc: ['b','.','.','.','.','.','.','.',
+             'b','.','.','.','.','.','.','.',
+             'b','.','.','.','.','.','.','.',
+             'b','.','.','.','.','.','.','.'] },
+    // ボーナス
+    bonussong: { bpm: 150, step: 0.25, loop: true,
+      lead: ['C5','E5','G5','C6','G5','E5','C5','E5',
+             'D5','F5','A5','D6','A5','F5','D5','.'],
+      bass: ['C3','.','C3','.','G2','.','G2','.',
+             'F2','.','F2','.','G2','.','G2','.'],
+      perc: ['h','.','h','.','h','.','h','.',
+             'h','.','h','.','h','h','h','h'] },
+    // エンディング
+    endsong: { bpm: 84, step: 0.5, loop: true,
+      lead: ['C5','E5','G5','C6','.','B5','G5','E5',
+             'F5','A5','C6','F6','.','E6','C6','G5',
+             'A5','.','G5','.','F5','.','E5','.',
+             'D5','.','E5','.','C5','.','.','.'],
+      bass: ['C3','.','G2','.','C3','.','E2','.',
+             'F2','.','C3','.','F2','.','G2','.',
+             'A2','.','E2','.','F2','.','C3','.',
+             'G2','.','G2','.','C3','.','.','.'],
+      perc: ['b','.','.','.','.','.','.','.',
+             'b','.','.','.','.','.','.','.',
+             'b','.','.','.','b','.','.','.',
+             'b','.','.','.','b','.','.','.'] }
+  };
+
+  let seq = null;
+  function stopBGM(){
+    if (seq){ clearInterval(seq.timer); seq = null; }
+  }
+  function playBGM(name){
+    if (!ready) return;
+    if (seq && seq.name === name) return;
+    stopBGM();
+    const song = SONGS[name];
+    if (!song) return;
+    seq = { name, song, step: 0, next: ctx.currentTime + 0.08, timer: 0 };
+    const dur = (60 / song.bpm) * (song.step / 0.25) * 0.5;
+    seq.dur = dur;
+    const voice = (track, t, type, vol, oct) => {
+      const arr = song[track]; if (!arr) return;
+      const n = arr[seq.step % arr.length];
+      if (!n || n === '.' || n === '-') return;
+      if (track === 'perc'){
+        if (muted) return;
+        if (n === 'h') noise({filter:'highpass', f:5000, d:0.04, v:0.07, delay:t});
+        else if (n === 'n') noise({filter:'bandpass', f:1600, f2:300, d:0.14, v:0.1, delay:t});
+        else if (n === 'b'){ tone({type:'triangle', f:1568, d:0.5, v:0.08, delay:t, bus:bgmBus});
+                             tone({type:'triangle', f:2093, d:0.4, v:0.05, delay:t, bus:bgmBus}); }
+        return;
+      }
+      let len = dur * 0.92, k = 1;
+      while (arr[(seq.step + k) % arr.length] === '-' && k < 8){ len += dur; k++; }
+      tone({type, f: freq(n), d: len, v: vol, delay: t, bus: bgmBus, detune: song.detune || 0});
+    };
+    const tick = () => {
+      if (!seq) return;
+      const now = ctx.currentTime;
+      while (seq.next < now + 0.22){
+        const t = Math.max(0, seq.next - now);
+        voice('lead', t, 'square', 0.17);
+        voice('bass', t, 'triangle', 0.22);
+        voice('perc', t, 'square', 0.1);
+        seq.step++;
+        seq.next += dur;
+        const L = (song.lead || []).length;
+        if (!song.loop && seq.step >= L){ stopBGM(); return; }
+      }
+    };
+    tick();
+    seq.timer = setInterval(tick, 40);
+  }
+
+  return { init, resume, play, playBGM, stopBGM, setMuted, isMuted,
+           get ready(){ return ready; } };
+})();
+
+</script>
+<script>
+/* js/sprites.js */
+/* =====================================================================
+   sprites.js — オリジナル8bitドット絵
+   公式素材は一切使用せず、すべて文字列パレットから生成する
+   ===================================================================== */
+const SPR = (() => {
+
+  const PAL = {
+    '.': null,
+    k:'#101018', K:'#2a2a3e',
+    r:'#e03030', R:'#a01818',
+    w:'#ffffff', W:'#c0cce0',
+    s:'#f6cb9c', S:'#c49068',
+    g:'#2f8440', G:'#1a5428',
+    b:'#7a4a1e', B:'#4a2a0e',
+    y:'#ffd24a', Y:'#c08a10',
+    c:'#9fe0ff', C:'#3f90d8',
+    n:'#b06a34', N:'#7c4520',
+    m:'#8b5a2b',
+    p:'#38c850', P:'#1a7a34',
+    e:'#f2f4ff', E:'#9aa4c8',
+    o:'#ff9a30',
+    d:'#4a4a68', D:'#262640',
+    l:'#ff5070',
+    v:'#a070e0'
+  };
+
+  /* ---------- ドット絵データ（16x16） ---------- */
+  const ART = {
+    hero_idle: [
+      '......kwwk......',
+      '.....kwwwwk.....',
+      '.....krrrrk.....',
+      '....krrrrrrk....',
+      '...krrrrrrrrk...',
+      '...kwwwwwwwwk...',
+      '....ssssssss....',
+      '....ssksskss....',
+      '....ssssssss....',
+      '...wwwwwwwwww...',
+      '..kgggggggggk...',
+      '..sggggyggggs...',
+      '...gggggggggg...',
+      '...GGGG..GGGG...',
+      '...bbbb..bbbb...',
+      '..bbbbb..bbbbb..'
+    ],
+    hero_walk1: [
+      '......kwwk......',
+      '.....kwwwwk.....',
+      '.....krrrrk.....',
+      '....krrrrrrk....',
+      '...krrrrrrrrk...',
+      '...kwwwwwwwwk...',
+      '....ssssssss....',
+      '....ssksskss....',
+      '....ssssssss....',
+      '...wwwwwwwwww...',
+      '..kgggggggggk...',
+      '..sggggyggggs...',
+      '...gggggggggg...',
+      '...GGGGG.GGG....',
+      '..bbbb....bbbb..',
+      '.bbbb......bbbb.'
+    ],
+    hero_walk2: [
+      '......kwwk......',
+      '.....kwwwwk.....',
+      '.....krrrrk.....',
+      '....krrrrrrk....',
+      '...krrrrrrrrk...',
+      '...kwwwwwwwwk...',
+      '....ssssssss....',
+      '....ssksskss....',
+      '....ssssssss....',
+      '...wwwwwwwwww...',
+      '..kgggggggggk...',
+      '..sggggyggggs...',
+      '...gggggggggg...',
+      '....GGGGGGGG....',
+      '...bbbbbbbbb....',
+      '...bbb...bbbb...'
+    ],
+    hero_jump: [
+      '......kwwk......',
+      '.....kwwwwk.....',
+      '.....krrrrk.....',
+      '....krrrrrrk..s.',
+      '...krrrrrrrrkss.',
+      '...kwwwwwwwwks..',
+      '....ssssssss....',
+      '....ssksskss....',
+      '....ssssssss....',
+      '..wwwwwwwwww....',
+      '..kgggggggggk...',
+      '..sgggggyggg....',
+      '...gggggggggg...',
+      '...GGGGGGGG.....',
+      '..bbbbb..bbbb...',
+      '................'
+    ],
+    hero_hurt: [
+      '......kwwk......',
+      '.....kwwwwk.....',
+      '.....krrrrk.....',
+      '....krrrrrrk....',
+      '...krrrrrrrrk...',
+      '...kwwwwwwwwk...',
+      '....ssssssss....',
+      '....kksskkss....',
+      '....ssssssss....',
+      '...wwwwwwwwww...',
+      '..kgggggggggk...',
+      '.sgggggyggggs...',
+      '...gggggggggg...',
+      '...GGGG..GGGG...',
+      '..bbbb....bbbb..',
+      '.bbbb......bbbb.'
+    ],
+
+    /* 敵1 : ゆきだま */
+    snow_walk1: [
+      '................',
+      '.....eeeeee.....',
+      '...eeeeeeeeee...',
+      '..eeeeeeeeeeee..',
+      '..eeeeeeeeeeee..',
+      '.eeeeeeeeeeeeee.',
+      '.eeekeeeeekeeee.',
+      '.eeekeeeeekeeee.',
+      '.eeeeeeeeeeeeee.',
+      '.eeeeekkkkeeeee.',
+      '.eeeeeeeeeeeeee.',
+      '..eeeeeeeeeeee..',
+      '..EEEEEEEEEEEE..',
+      '...EEEEEEEEEE...',
+      '..bbb......bbb..',
+      '.bbbb......bbbb.'
+    ],
+    snow_walk2: [
+      '................',
+      '.....eeeeee.....',
+      '...eeeeeeeeee...',
+      '..eeeeeeeeeeee..',
+      '..eeeeeeeeeeee..',
+      '.eeeeeeeeeeeeee.',
+      '.eeekeeeeekeeee.',
+      '.eeekeeeeekeeee.',
+      '.eeeeeeeeeeeeee.',
+      '.eeeeekkkkeeeee.',
+      '.eeeeeeeeeeeeee.',
+      '..eeeeeeeeeeee..',
+      '..EEEEEEEEEEEE..',
+      '...EEEEEEEEEE...',
+      '...bbb....bbb...',
+      '..bbbb....bbbb..'
+    ],
+    snow_flat: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '...eeeeeeeeee...',
+      '..eeeeeeeeeeee..',
+      '.eeekeeeeekeeee.',
+      '.eeeeeeeeeeeeee.',
+      '..EEEEEEEEEEEE..',
+      '...EEEEEEEEEE...'
+    ],
+
+    /* 敵2 : モミノコ */
+    tree_walk1: [
+      '................',
+      '.......pp.......',
+      '......pppp......',
+      '.....pppppp.....',
+      '....PPPPPPPP....',
+      '......pppp......',
+      '.....pppppp.....',
+      '....pppppppp....',
+      '...PPPPPPPPPP...',
+      '....pppppppp....',
+      '...pppppppppp...',
+      '..ppkppppkppp...',
+      '..PPPPPPPPPPPP..',
+      '....mmmmmmmm....',
+      '...mmmmmmmmmm...',
+      '...bbbb..bbbb...'
+    ],
+    tree_walk2: [
+      '................',
+      '.......pp.......',
+      '......pppp......',
+      '.....pppppp.....',
+      '....PPPPPPPP....',
+      '......pppp......',
+      '.....pppppp.....',
+      '....pppppppp....',
+      '...PPPPPPPPPP...',
+      '....pppppppp....',
+      '...pppppppppp...',
+      '..ppkppppkppp...',
+      '..PPPPPPPPPPPP..',
+      '....mmmmmmmm....',
+      '...mmmmmmmmmm...',
+      '...bbb....bbb...'
+    ],
+    tree_flat: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '....pppppppp....',
+      '...pppppppppp...',
+      '..ppkppppkppp...',
+      '..PPPPPPPPPPPP..',
+      '...mmmmmmmmmm...',
+      '...mmmmmmmmmm...',
+      '................'
+    ],
+
+    /* コイン */
+    coin1: [
+      '................',
+      '................',
+      '.....yyyyyy.....',
+      '....yyYYYYyy....',
+      '...yyYY..YYyy...',
+      '...yyY....Yyy...',
+      '...yyY....Yyy...',
+      '...yyY....Yyy...',
+      '...yyY....Yyy...',
+      '...yyY....Yyy...',
+      '...yyY....Yyy...',
+      '...yyYY..YYyy...',
+      '....yyYYYYyy....',
+      '.....yyyyyy.....',
+      '................',
+      '................'
+    ],
+    coin2: [
+      '................',
+      '................',
+      '.......yy.......',
+      '......yyYY......',
+      '......yyYY......',
+      '......yyYY......',
+      '......yyYY......',
+      '......yyYY......',
+      '......yyYY......',
+      '......yyYY......',
+      '......yyYY......',
+      '......yyYY......',
+      '......yyYY......',
+      '.......yy.......',
+      '................',
+      '................'
+    ],
+
+    /* ブロック */
+    brick: [
+      'kkkkkkkkkkkkkkkk',
+      'nnnnnnnknnnnnnnk',
+      'nnnnnnnknnnnnnnk',
+      'nnnnnnnknnnnnnnk',
+      'kkkkkkkkkkkkkkkk',
+      'nnnknnnnnnnknnnn',
+      'nnnknnnnnnnknnnn',
+      'nnnknnnnnnnknnnn',
+      'kkkkkkkkkkkkkkkk',
+      'nnnnnnnknnnnnnnk',
+      'nnnnnnnknnnnnnnk',
+      'nnnnnnnknnnnnnnk',
+      'kkkkkkkkkkkkkkkk',
+      'nnnknnnnnnnknnnn',
+      'nnnknnnnnnnknnnn',
+      'nnnknnnnnnnknnnn'
+    ],
+    qblock: [
+      'kkkkkkkkkkkkkkkk',
+      'kyyyyyyyyyyyyyyk',
+      'kyyyyyYYYYyyyyyk',
+      'kyyyyYYyyYYyyyyk',
+      'kyyyyYYyyYYyyyyk',
+      'kyyyyyyyyYYyyyyk',
+      'kyyyyyyyYYyyyyyk',
+      'kyyyyyyYYyyyyyyk',
+      'kyyyyyyYYyyyyyyk',
+      'kyyyyyyyyyyyyyyk',
+      'kyyyyyyYYyyyyyyk',
+      'kyyyyyyYYyyyyyyk',
+      'kyyyyyyyyyyyyyyk',
+      'kyyyyyyyyyyyyyyk',
+      'kYYYYYYYYYYYYYYk',
+      'kkkkkkkkkkkkkkkk'
+    ],
+    used: [
+      'kkkkkkkkkkkkkkkk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kmmmmmmmmmmmmmmk',
+      'kBBBBBBBBBBBBBBk',
+      'kBBBBBBBBBBBBBBk',
+      'kBBBBBBBBBBBBBBk',
+      'kkkkkkkkkkkkkkkk'
+    ],
+
+    /* 星（クリスマススター） */
+    star: [
+      '.......kk.......',
+      '......kyyk......',
+      '......kyyk......',
+      '.....kyyyyk.....',
+      '.kkkkyyyyyykkkk.',
+      '.kyyyyyyyyyyyyk.',
+      '..kyyyyyyyyyyk..',
+      '...kyyyyyyyyk...',
+      '...kyyyyyyyyk...',
+      '..kyyyyyyyyyyk..',
+      '..kyyyyYYyyyyk..',
+      '.kyyyk.YY.kyyyk.',
+      'kyyyk...YY...kyy',
+      'kyyk.....Y....kk',
+      'kk.............k',
+      '................'
+    ],
+
+    /* 暗号用シンボル */
+    sym_star: [
+      '................',
+      '.......yy.......',
+      '......yyyy......',
+      '......yyyy......',
+      '.....yyyyyy.....',
+      'yyyyyyyyyyyyyyyy',
+      '.yyyyyyyyyyyyyy.',
+      '..yyyyyyyyyyyy..',
+      '...yyyyyyyyyy...',
+      '...yyyyyyyyyy...',
+      '..yyyyyyyyyyyy..',
+      '..yyyy.yy.yyyy..',
+      '.yyy...yy...yyy.',
+      'yy.....yy.....yy',
+      '................',
+      '................'
+    ],
+    sym_snow: [
+      '................',
+      '................',
+      '.......cc.......',
+      '....c..cc..c....',
+      '.....c.cc.c.....',
+      '......cccc......',
+      '..cc.cccccc.cc..',
+      '...cccccccccc...',
+      '...cccccccccc...',
+      '..cc.cccccc.cc..',
+      '......cccc......',
+      '.....c.cc.c.....',
+      '....c..cc..c....',
+      '.......cc.......',
+      '................',
+      '................'
+    ],
+    sym_bell: [
+      '................',
+      '................',
+      '......yyyy......',
+      '.....yyyyyy.....',
+      '....yyyyyyyy....',
+      '....yyyyyyyy....',
+      '...yyyyyyyyyy...',
+      '...yyyyyyyyyy...',
+      '..yyyyyyyyyyyy..',
+      '..yyyyyyyyyyyy..',
+      '.yyyyyyyyyyyyyy.',
+      '.YYYYYYYYYYYYYY.',
+      '................',
+      '......yYYy......',
+      '......yyyy......',
+      '................'
+    ],
+    sym_gift: [
+      '................',
+      '................',
+      '................',
+      '....l......l....',
+      '.....ll..ll.....',
+      '..rrrrrllrrrrr..',
+      '..rrrrrllrrrrr..',
+      '..RRRRRllRRRRR..',
+      '..rrrrrllrrrrr..',
+      '..rrrrrllrrrrr..',
+      '..rrrrrllrrrrr..',
+      '..rrrrrllrrrrr..',
+      '..RRRRRRRRRRRR..',
+      '................',
+      '................',
+      '................'
+    ],
+    sym_candle: [
+      '.......o........',
+      '......ooo.......',
+      '......ooo.......',
+      '.......o........',
+      '.......k........',
+      '.....eeeeee.....',
+      '.....eeeeee.....',
+      '.....eeeeee.....',
+      '.....eeeeee.....',
+      '.....eeeeee.....',
+      '.....eeeeee.....',
+      '.....EEEEEE.....',
+      '.....EEEEEE.....',
+      '....yyyyyyyy....',
+      '...yyyyyyyyyy...',
+      '...YYYYYYYYYY...'
+    ],
+
+    /* 旗 */
+    flag: [
+      '..kyyyyyyyyyyk..',
+      '..kyrrrrrrrrrk..',
+      '..kyrrrrrrrrrk..',
+      '..kyrrwwwwrrrk..',
+      '..kyrrwwwwrrrk..',
+      '..kyrrrrrrrrrk..',
+      '..kyrrrrrrrrrk..',
+      '..kyyyyyyyyyyk..',
+      '..kw............',
+      '..kw............',
+      '..kw............',
+      '..kw............',
+      '..kw............',
+      '..kw............',
+      '..kw............',
+      '..kw............'
+    ]
+  };
+
+  /* ---------- 生成 ---------- */
+  const store = {};
+
+  function build(rows, pal){
+    const h = rows.length, w = rows[0].length;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    for (let y = 0; y < h; y++){
+      for (let x = 0; x < w; x++){
+        const ch = rows[y][x];
+        const col = (pal && pal[ch]) || PAL[ch];
+        if (!col) continue;
+        g.fillStyle = col;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  function flip(src){
+    const c = document.createElement('canvas');
+    c.width = src.width; c.height = src.height;
+    const g = c.getContext('2d');
+    g.translate(src.width, 0); g.scale(-1, 1);
+    g.drawImage(src, 0, 0);
+    return c;
+  }
+
+  /* ---------- 手続き生成タイル ---------- */
+  function tileGround(top, body, dark){
+    const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+    const g = c.getContext('2d');
+    g.fillStyle = body; g.fillRect(0, 0, 16, 16);
+    g.fillStyle = top;  g.fillRect(0, 0, 16, 4);
+    g.fillStyle = dark; g.fillRect(0, 4, 16, 1);
+    // 決定論的な斑点
+    let seed = 7;
+    for (let i = 0; i < 16; i++){
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      const x = seed % 16, y = 5 + (seed >> 8) % 11;
+      g.fillStyle = dark; g.fillRect(x, y, 2, 1);
+    }
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, 16, 1);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 15, 16, 1);
+    return c;
+  }
+
+  function tilePlatform(top, body, edge){
+    const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+    const g = c.getContext('2d');
+    g.fillStyle = body; g.fillRect(0, 0, 16, 16);
+    g.fillStyle = top; g.fillRect(0, 0, 16, 3);
+    g.fillStyle = edge; g.fillRect(0, 15, 16, 1);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 3, 16, 1);
+    return c;
+  }
+
+  function tilePipe(part, light, mid, dark){
+    const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+    const g = c.getContext('2d');
+    const lip = part === 'lipL' || part === 'lipR';
+    g.fillStyle = mid; g.fillRect(0, 0, 16, 16);
+    g.fillStyle = light; g.fillRect(lip ? 2 : 3, 0, 3, 16);
+    g.fillStyle = dark;
+    if (part === 'lipL' || part === 'bodyL') g.fillRect(0, 0, 1, 16);
+    if (part === 'lipR' || part === 'bodyR') g.fillRect(15, 0, 1, 16);
+    g.fillRect(lip ? 13 : 12, 0, 2, 16);
+    if (lip){
+      g.fillStyle = dark; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1);
+      g.fillStyle = light; g.fillRect(0, 1, 16, 1);
+    }
+    return c;
+  }
+
+  function tilePedestal(){
+    const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+    const g = c.getContext('2d');
+    g.fillStyle = '#262640'; g.fillRect(0, 0, 16, 16);
+    g.fillStyle = '#4a4a68'; g.fillRect(0, 0, 16, 3);
+    g.fillStyle = '#a070e0'; g.fillRect(0, 0, 16, 1);
+    g.fillStyle = '#1a1a2c'; g.fillRect(0, 13, 16, 3);
+    g.fillStyle = '#35355a';
+    g.fillRect(2, 5, 3, 2); g.fillRect(7, 8, 3, 2); g.fillRect(11, 5, 3, 2);
+    return c;
+  }
+
+  function init(){
+    for (const k in ART) {
+      store[k] = build(ART[k]);
+      store[k + '_f'] = flip(store[k]);
+    }
+    // 質問ブロックの点滅2コマ（パレット差し替え）
+    store.qblock2 = build(ART.qblock, { y:'#c08a10', Y:'#8a5e08' });
+    store.qblock3 = build(ART.qblock, { y:'#8a5e08', Y:'#5e3f04' });
+
+    store.ground     = tileGround('#3f9a4e', '#b06a34', '#7c4520');
+    store.groundSnow = tileGround('#ffffff', '#9fb4d8', '#5c7098');
+    store.groundVoid = tilePlatform('#4a4a68', '#1c1c30', '#a070e0');
+    store.ice        = tilePlatform('#e8f4ff', '#9fd0f0', '#4a88c0');
+    store.stone      = tilePlatform('#8890a8', '#4a5068', '#262a3c');
+    store.pedestal   = tilePedestal();
+
+    store.pipeLipL  = tilePipe('lipL',  '#7ff090', '#38c850', '#1a7a34');
+    store.pipeLipR  = tilePipe('lipR',  '#7ff090', '#38c850', '#1a7a34');
+    store.pipeBodyL = tilePipe('bodyL', '#7ff090', '#38c850', '#1a7a34');
+    store.pipeBodyR = tilePipe('bodyR', '#7ff090', '#38c850', '#1a7a34');
+  }
+
+  function get(name){ return store[name]; }
+  function draw(ctx, name, x, y, flipped){
+    const img = store[flipped ? name + '_f' : name];
+    if (img) ctx.drawImage(img, Math.round(x), Math.round(y));
+  }
+
+  /* データ検証（行の長さ違いを早期発見） */
+  function validate(){
+    const bad = [];
+    for (const k in ART){
+      const rows = ART[k];
+      const w = rows[0].length;
+      rows.forEach((r, i) => { if (r.length !== w) bad.push(k + ' row' + i + ' len=' + r.length); });
+      if (rows.length !== 16) bad.push(k + ' height=' + rows.length);
+    }
+    return bad;
+  }
+
+  return { init, get, draw, PAL, ART, validate };
+})();
+
+</script>
+<script>
+/* js/input.js */
+/* =====================================================================
+   input.js — キーボード + タッチ操作の統合
+   ---------------------------------------------------------------------
+   スマホ対策:
+     ・指がボタンから外れても pointerup を必ず受け取る（setPointerCapture）
+     ・長押しで「選択・コピー」状態に入っても押しっぱなしにならないよう
+       - touchstart を preventDefault して選択UIを出さない
+       - window 側でも離した指を拾う
+       - 指が1本も触れていないのに押下が残っていたら強制解除（見張り）
+   ===================================================================== */
+const IN = (() => {
+  const KEYS = ['left','right','down','jump','hit'];
+  const cur  = { left:false, right:false, down:false, jump:false, hit:false };
+  const prev = { ...cur };
+  const keyH = {};    // キーボードで押されているか
+  const touchH = {};  // 画面ボタンで押されているか
+  const active = new Map();  // pointerId -> key（いま触れている指）
+  const heldSince = {};      // 押し始めた時刻（押しっぱなし検出用）
+  const MAX_HOLD = 30000;    // これ以上続く押下は異常とみなして解除
+  let touchDevice = false;
+
+  function sync(a){ cur[a] = !!(keyH[a] || touchH[a]); }
+
+  const KEYMAP = {
+    ArrowLeft:'left', KeyA:'left',
+    ArrowRight:'right', KeyD:'right',
+    ArrowDown:'down', KeyS:'down',
+    Space:'jump', ArrowUp:'jump', KeyW:'jump', KeyK:'jump',
+    KeyZ:'hit', KeyX:'hit', KeyJ:'hit'
+  };
+
+  function onKey(e, down){
+    const a = KEYMAP[e.code];
+    if (!a) return;
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    keyH[a] = down; sync(a);
+  }
+
+  /* 指を離した / 指が消えた */
+  function release(pointerId){
+    const key = active.get(pointerId);
+    if (key == null) return;
+    active.delete(pointerId);
+    // 同じボタンを別の指がまだ押していないか
+    let still = false;
+    active.forEach(k => { if (k === key) still = true; });
+    if (!still){ touchH[key] = false; sync(key); }
+  }
+
+  function releaseAllTouch(){
+    active.clear();
+    KEYS.forEach(k => { if (touchH[k]){ touchH[k] = false; sync(k); } });
+  }
+
+  function bindTouch(){
+    document.querySelectorAll('.tbtn').forEach(btn => {
+      const key = btn.dataset.key;
+
+      btn.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        touchDevice = true; document.body.classList.add('touch');
+        // 同じIDが残っていたら（前回の離すイベントを取りこぼした）掃除してから
+        if (active.has(ev.pointerId)) release(ev.pointerId);
+        // この指のイベントを必ずこのボタンが受け取る
+        try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
+        active.set(ev.pointerId, key);
+        touchH[key] = true; heldSince[key] = performance.now(); sync(key);
+      });
+
+      const up = (ev) => { ev.preventDefault(); release(ev.pointerId); };
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', (ev) => release(ev.pointerId));
+
+      // iOS の長押しメニュー・テキスト選択を出させない
+      btn.addEventListener('touchstart', e => e.preventDefault(), { passive:false });
+      btn.addEventListener('touchend', e => e.preventDefault(), { passive:false });
+      btn.addEventListener('contextmenu', e => e.preventDefault());
+      btn.addEventListener('dragstart', e => e.preventDefault());
+    });
+  }
+
+  function init(){
+    window.addEventListener('keydown', e => onKey(e, true));
+    window.addEventListener('keyup', e => onKey(e, false));
+    window.addEventListener('blur', () => {
+      KEYS.forEach(k => { keyH[k] = false; });
+      releaseAllTouch();
+    });
+
+    bindTouch();
+
+    // ボタンの外で指を離した場合もここで拾う
+    window.addEventListener('pointerup', e => release(e.pointerId), true);
+    window.addEventListener('pointercancel', e => release(e.pointerId), true);
+    // 選択・コピー状態に入ってしまったときの保険
+    window.addEventListener('touchend', e => {
+      if (e.touches && e.touches.length === 0) releaseAllTouch();
+    }, { passive:true });
+    window.addEventListener('touchcancel', () => releaseAllTouch(), { passive:true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllTouch(); });
+    document.addEventListener('selectstart', e => {
+      if (e.target && e.target.closest && e.target.closest('#touch')) e.preventDefault();
+    });
+
+    // 見張り: 指が1本も触れていない / 異常に長い押下 は強制解除
+    setInterval(() => {
+      const now = performance.now();
+      KEYS.forEach(k => {
+        if (!touchH[k]) return;
+        if (active.size === 0 || now - (heldSince[k] || now) > MAX_HOLD){
+          touchH[k] = false; sync(k);
+          active.forEach((v, id) => { if (v === k) active.delete(id); });
+        }
+      });
+    }, 200);
+
+    // タッチ端末判定
+    if (('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
+        window.matchMedia('(pointer: coarse)').matches){
+      touchDevice = true;
+      document.body.classList.add('touch');
+    }
+    window.addEventListener('touchstart', () => {
+      if (!touchDevice){ touchDevice = true; document.body.classList.add('touch'); }
+    }, { once:true, passive:true });
+  }
+
+  function endFrame(){ for (const k in cur) prev[k] = cur[k]; }
+  function down(k){ return !!cur[k]; }
+  function justDown(k){ return !!cur[k] && !prev[k]; }
+  function anyJust(){ return KEYS.some(justDown); }
+  function clear(){
+    KEYS.forEach(k => { keyH[k] = false; touchH[k] = false; cur[k] = false; prev[k] = false; });
+    active.clear();
+  }
+
+  return { init, endFrame, down, justDown, anyJust, clear,
+           get isTouch(){ return touchDevice; } };
+})();
+
+</script>
+<script>
+/* js/levels.js */
+/* =====================================================================
+   levels.js — ステージ定義
+   ---------------------------------------------------------------------
+   タイル記号
+     .  空白            #  地面           =  床（石/氷）
+     B  レンガ          ?  ハテナブロック  X  叩き済みブロック
+     o  コイン          e  敵:ゆきだま     E  敵:モミノコ
+     [  土管(左)        ]  土管(右)
+     S  プレイヤー開始   G  ゴールの旗
+     d  台座(WORLD 0-0) I  封印の扉        *  幻のスター
+     a/b/c  ボーナスの土管A/B/C（左端のみ置く。幅2タイルで描画）
+   ---------------------------------------------------------------------
+   地形を変えたいときは rowOf() / gnd() の引数をいじるだけでOK
+   ===================================================================== */
+
+/* 幅 w の空行に [列, 文字列] を置く */
+function rowOf(w, items){
+  const a = new Array(w).fill('.');
+  (items || []).forEach(([c, s]) => {
+    for (let i = 0; i < s.length; i++){ if (c + i >= 0 && c + i < w) a[c + i] = s[i]; }
+  });
+  return a.join('');
+}
+/* 幅 w の地面行。pits = [[開始,終了], ...] を穴にする */
+function gnd(w, pits){
+  const a = new Array(w).fill('#');
+  (pits || []).forEach(([s, e]) => { for (let i = s; i <= e; i++) a[i] = '.'; });
+  return a.join('');
+}
+const rep = (s, n) => s.repeat(n);
+
+const THEMES = {
+  grass: { sky:'#5c94fc', band:'#88b8ff', ground:'ground', plat:'stone',
+           bgm:'overworld', decor:'hills' },
+  glitch:{ sky:'#4c7fd6', band:'#7aa8f0', ground:'ground', plat:'stone',
+           bgm:'overworld', decor:'hills' },
+  'void':{ sky:'#05050e', band:'#0b0b1a', ground:'groundVoid', plat:'groundVoid',
+           bgm:'voidsong', decor:'void' },
+  snow:  { sky:'#0a1230', band:'#16255c', ground:'groundSnow', plat:'ice',
+           bgm:'snowsong', decor:'snow' },
+  bonus: { sky:'#0d1430', band:'#1a2550', ground:'stone', plat:'stone',
+           bgm:'bonussong', decor:'stars' }
+};
+
+const LEVELS = {
+
+  /* ============================== WORLD 1-1 ============================== */
+  '1-1': (() => {
+    const W = 124;
+    return {
+      name:'1-1', title:'WORLD 1-1', theme:'grass', width:W, time:400,
+      rows:[
+        rowOf(W),
+        rowOf(W),
+        rowOf(W, [[17,'oo'],[47,'ooo'],[76,'oo']]),
+        rowOf(W, [[20,'BBBB'],[60,'B?B']]),
+        rowOf(W),
+        rowOf(W, [[30,'ooo'],[66,'oo']]),
+        rowOf(W, [[38,'=='],[52,'==='],[94,'oo']]),
+        rowOf(W, [[13,'o'],[44,'o'],[80,'ooo']]),
+        rowOf(W, [[12,'?'],[16,'B?BB'],[43,'BB'],[72,'?B?'],[100,'===']]),
+        rowOf(W, [[27,'o'],[57,'oo'],[88,'o']]),
+        rowOf(W, [[34,'==='],[63,'=='],[106,'G']]),
+        rowOf(W, [[4,'S'],[24,'e'],[45,'e'],[52,'E'],[70,'e'],[89,'E'],[98,'e'],
+                  [40,'[]'],[83,'[]'],[111,'==='],[116,'====']]),
+        gnd(W, [[36,37],[58,59],[85,86]]),
+        gnd(W, [[36,37],[58,59],[85,86]])
+      ]
+    };
+  })(),
+
+  /* ============================== WORLD 1-? ==============================
+     見た目は普通。進むほど壊れていく（glitch イベントは scenes.js 側）     */
+  '1-?': (() => {
+    const W = 96;
+    return {
+      name:'1-?', title:'WORLD 1-?', theme:'glitch', width:W, time:300,
+      glitch:true,
+      rows:[
+        rowOf(W),
+        rowOf(W),
+        rowOf(W, [[22,'oo'],[55,'ooo']]),
+        rowOf(W, [[18,'B?B'],[52,'BBBB']]),
+        rowOf(W),
+        rowOf(W, [[33,'oo'],[62,'ooo']]),
+        rowOf(W, [[28,'==='],[46,'==']]),
+        rowOf(W, [[12,'o'],[40,'oo'],[70,'oo']]),
+        rowOf(W, [[10,'?B?'],[38,'BB'],[66,'?B?'],[78,'====']]),
+        rowOf(W, [[25,'o'],[60,'o'],[84,'ooo']]),
+        rowOf(W, [[20,'=='],[57,'==='],[88,'G']]),
+        rowOf(W, [[4,'S'],[16,'e'],[36,'E'],[50,'e'],[64,'e'],[75,'E'],[30,'[]']]),
+        gnd(W, [[23,24],[44,45],[71,72]]),
+        gnd(W, [[23,24],[44,45],[71,72]])
+      ]
+    };
+  })(),
+
+  /* ============================== WORLD 0-0 ==============================
+     虚無。5つの台座に触れると現実のコインの記号が判明する
+     ※ 足場は「地面→row10→row8→row6」と 1段32px ずつ登れる設計         */
+  '0-0': (() => {
+    const W = 78;
+    return {
+      name:'0-0', title:'WORLD 0-0', theme:'void', width:W, time:0,
+      rows:[
+        rowOf(W),
+        rowOf(W),
+        rowOf(W),
+        rowOf(W),
+        rowOf(W, [[63,'o']]),
+        rowOf(W, [[63,'d']]),
+        rowOf(W, [[62,'====']]),
+        rowOf(W, [[32,'d']]),
+        rowOf(W, [[30,'====='],[58,'====']]),
+        rowOf(W, [[16,'d'],[26,'o'],[48,'o']]),
+        rowOf(W, [[14,'====='],[24,'====='],[52,'====='],[72,'I']]),
+        rowOf(W, [[1,'S'],[6,'d'],[44,'d'],[72,'I']]),
+        gnd(W, [[20,21],[36,37]]),
+        gnd(W, [[20,21],[36,37]])
+      ]
+    };
+  })(),
+
+  /* ============================== WORLD 0-1 ==============================
+     雪と星空。幻のクリスマススター                                         */
+  '0-1': (() => {
+    const W = 84;
+    return {
+      name:'0-1', title:'WORLD 0-1', theme:'snow', width:W, time:0,
+      rows:[
+        rowOf(W),
+        rowOf(W),
+        rowOf(W),
+        rowOf(W),
+        rowOf(W, [[30,'o'],[56,'o']]),
+        rowOf(W, [[20,'o'],[46,'o']]),
+        rowOf(W, [[28,'====='],[54,'=====']]),
+        rowOf(W, [[68,'*'],[24,'o'],[50,'o']]),
+        rowOf(W, [[23,'====='],[49,'=====']]),
+        rowOf(W, [[10,'o'],[38,'o'],[76,'o']]),
+        rowOf(W, [[6,'===='],[18,'====='],[44,'====='],[64,'=====']]),
+        rowOf(W, [[2,'S'],[34,'===='],[74,'====']]),
+        gnd(W, [[12,13],[30,31],[56,57]]),
+        gnd(W, [[12,13],[30,31],[56,57]])
+      ]
+    };
+  })(),
+
+  /* ============================== BONUS STAGE ============================
+     現実の3つの土管から正解を探す。A→B→C と階段状に登っていく            */
+  bonus: (() => {
+    const W = 30;
+    return {
+      name:'bonus', title:'BONUS STAGE', theme:'bonus', width:W, time:0,
+      rows:[
+        rowOf(W),
+        rowOf(W),
+        rowOf(W),
+        rowOf(W),
+        rowOf(W, [[22,'o']]),
+        rowOf(W),
+        rowOf(W, [[22,'c]']]),
+        rowOf(W, [[22,'[]']]),
+        rowOf(W, [[13,'b]'],[17,'=========']]),
+        rowOf(W, [[13,'[]']]),
+        rowOf(W, [[4,'a]'],[8,'=========']]),
+        rowOf(W, [[1,'S'],[4,'[]'],[27,'o']]),
+        gnd(W),
+        gnd(W)
+      ]
+    };
+  })()
+};
+
+/* 行の長さを揃える（編集時のミスを吸収） */
+(function normalize(){
+  for (const k in LEVELS){
+    const L = LEVELS[k];
+    const w = Math.max(L.width, ...L.rows.map(r => r.length));
+    L.width = w;
+    L.rows = L.rows.map(r => r.length < w ? r + rep('.', w - r.length) : r);
+    L.height = L.rows.length;
+  }
+})();
+
+</script>
+<script>
+/* js/engine.js */
+/* =====================================================================
+   engine.js — Canvas 横スクロールアクション・エンジン
+   物理 / 当たり判定 / カメラ / 描画 / グリッチ合成
+   ===================================================================== */
+const ENGINE = (() => {
+  const TS = 16, VW = 256, VH = 224;
+
+  const SOLID = new Set(['#','=','B','?','X','d','[',']','a','b','c']);
+  const PIPE_IDS = { a:0, b:1, c:2 };
+
+  let cv, ctx, buf, bctx;
+  let level = null, grid = [], W = 0, H = 0;
+  let cam = 0, frame = 0, freeze = false;
+  let coins = 0, timeLeft = 0, timeAcc = 0;
+  let glitchLv = 0, glitchText = null;
+  let decor = [], flakes = [], stars = [];
+  let particles = [], bumps = [], floaters = [];
+  let enemies = [], starEnt = null, pedestals = [], pipes = [];
+  let touched = {}, checkpoint = null, goalPos = null, gatePos = null;
+  let safeHist = [];   // 直近に地面に立っていた位置の履歴（ミス時の復帰用）
+  let shakeT = 0;
+
+  const events = {};
+  const player = {
+    x:0, y:0, w:10, h:14, vx:0, vy:0, face:1,
+    onGround:false, coyote:0, jumpHold:0, anim:0,
+    hurt:0, dead:0, enterPipe:0
+  };
+
+  /* ---------------- 初期化 ---------------- */
+  function init(canvas){
+    cv = canvas; ctx = cv.getContext('2d');
+    buf = document.createElement('canvas'); buf.width = VW; buf.height = VH;
+    bctx = buf.getContext('2d');
+    ctx.imageSmoothingEnabled = false; bctx.imageSmoothingEnabled = false;
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+  }
+
+  function resize(){
+    const pad = IN.isTouch ? 142 : 104;
+    const aw = window.innerWidth - 10, ah = window.innerHeight - pad;
+    let s = Math.min(aw / VW, ah / VH);
+    // 2倍以上は整数倍（くっきり）、それ未満は 0.05 刻みで画面を使い切る
+    s = s >= 2 ? Math.floor(s) : Math.max(0.5, Math.floor(s * 20) / 20);
+    cv.style.width = (VW * s) + 'px';
+    cv.style.height = (VH * s) + 'px';
+  }
+
+  /* ---------------- ステージ読み込み ---------------- */
+  function load(key, opt){
+    opt = opt || {};
+    level = LEVELS[key];
+    W = level.width; H = level.height;
+    grid = level.rows.map(r => r.split(''));
+    cam = 0; frame = 0; freeze = false;
+    glitchLv = 0; glitchText = null;
+    particles = []; bumps = []; floaters = [];
+    enemies = []; starEnt = null; pedestals = []; pipes = [];
+    touched = {}; checkpoint = null; goalPos = null; gatePos = null;
+    safeHist = [];
+    if (!opt.keepCoins) coins = 0;
+    timeLeft = level.time || 0; timeAcc = 0;
+    shakeT = 0;
+
+    for (let y = 0; y < H; y++){
+      for (let x = 0; x < W; x++){
+        const ch = grid[y][x];
+        if (ch === 'S'){ player.x = x * TS + 3; player.y = y * TS + 1; grid[y][x] = '.'; }
+        else if (ch === 'e' || ch === 'E'){
+          enemies.push(mkEnemy(ch === 'e' ? 'snow' : 'tree', x * TS + 1, y * TS + 1));
+          grid[y][x] = '.';
+        }
+        else if (ch === 'G'){ goalPos = { x:x * TS, y:y * TS }; grid[y][x] = '.'; }
+        else if (ch === 'I'){ gatePos = gatePos || { x:x * TS, y:y * TS }; }
+        else if (ch === '*'){ starEnt = mkStar(x * TS, y * TS); grid[y][x] = '.'; }
+        else if (ch === 'd'){ pedestals.push({ cx:x, cy:y, lit:false }); }
+        else if (PIPE_IDS[ch] != null){ pipes.push({ id:PIPE_IDS[ch], cx:x, cy:y }); }
+      }
+    }
+    pedestals.sort((a, b) => a.cx - b.cx);
+    pipes.sort((a, b) => a.id - b.id);
+
+    player.vx = player.vy = 0; player.face = 1;
+    player.onGround = false; player.hurt = 0; player.dead = 0; player.enterPipe = 0;
+    buildDecor();
+    if (level.theme === 'snow') initFlakes();
+    if (level.theme === 'void' || level.theme === 'snow' || level.theme === 'bonus') initStars();
+  }
+
+  function mkEnemy(kind, x, y){
+    return { kind, x, y, w:14, h:14, vx: -0.42, vy:0, anim:0, flat:0, dead:false };
+  }
+  function mkStar(x, y){
+    return { x, y, bx:x, by:y, t:Math.random() * 6, flee:0, got:false, alive:true };
+  }
+
+  /* ---------------- 背景 ---------------- */
+  function buildDecor(){
+    decor = [];
+    const th = level.theme;
+    let seed = 20261225;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    if (th === 'hills'){ /* noop */ }
+    if (THEMES[th].decor === 'hills'){
+      for (let i = 0; i < Math.ceil(W / 8); i++){
+        decor.push({ t:'hill', x:i * 8 * TS + rnd() * 60, r:26 + rnd() * 22 });
+        if (rnd() > 0.45) decor.push({ t:'cloud', x:i * 8 * TS + rnd() * 90, y:18 + rnd() * 46, s:1 + Math.floor(rnd() * 2) });
+        if (rnd() > 0.5) decor.push({ t:'tree', x:i * 8 * TS + rnd() * 100, s:1 + Math.floor(rnd() * 2) });
+      }
+    }
+  }
+  function initFlakes(){
+    flakes = [];
+    for (let i = 0; i < 70; i++)
+      flakes.push({ x:Math.random() * VW, y:Math.random() * VH,
+                    v:0.22 + Math.random() * 0.6, s:Math.random() < .3 ? 2 : 1,
+                    p:Math.random() * 6.28 });
+  }
+  function initStars(){
+    stars = [];
+    for (let i = 0; i < 64; i++)
+      stars.push({ x:Math.random() * VW, y:Math.random() * (VH - 60),
+                   b:Math.random(), s:Math.random() < .2 ? 2 : 1 });
+  }
+
+  /* ---------------- タイル ---------------- */
+  function tile(cx, cy){
+    if (cx < 0 || cx >= W) return '#';
+    if (cy < 0) return '.';
+    if (cy >= H) return '.';
+    return grid[cy][cx];
+  }
+  function isSolid(cx, cy){ return SOLID.has(tile(cx, cy)); }
+  function setTile(cx, cy, ch){ if (cy >= 0 && cy < H && cx >= 0 && cx < W) grid[cy][cx] = ch; }
+
+  function bodySolid(x, y, w, h){
+    const x0 = Math.floor(x / TS), x1 = Math.floor((x + w - 1) / TS);
+    const y0 = Math.floor(y / TS), y1 = Math.floor((y + h - 1) / TS);
+    for (let cy = y0; cy <= y1; cy++)
+      for (let cx = x0; cx <= x1; cx++)
+        if (isSolid(cx, cy)) return true;
+    return false;
+  }
+
+  /* ---------------- 演出ヘルパ ---------------- */
+  function burst(x, y, color, n, pw){
+    for (let i = 0; i < n; i++)
+      particles.push({ x, y, vx:(Math.random() - .5) * (pw || 2.4),
+                       vy:-Math.random() * 2.6 - .4, g:0.14,
+                       life:24 + Math.random() * 16, color, s:Math.random() < .3 ? 2 : 1 });
+  }
+  function floatText(x, y, text, color){
+    floaters.push({ x, y, text, color: color || '#fff', life:46 });
+  }
+  function bump(cx, cy){ bumps.push({ cx, cy, t:10 }); }
+  function shake(n){ shakeT = Math.max(shakeT, n); }
+
+  /* ---------------- ブロックを叩く ---------------- */
+  function hitBlock(cx, cy){
+    const ch = tile(cx, cy);
+    if (ch === '?'){
+      setTile(cx, cy, 'X'); bump(cx, cy);
+      coins++; SND.play('coin');
+      burst(cx * TS + 8, cy * TS + 2, '#ffd24a', 8, 1.6);
+      floatText(cx * TS + 8, cy * TS - 4, '+1', '#ffd24a');
+      if (events.onCoin) events.onCoin(coins);
+      return true;
+    }
+    if (ch === 'B'){
+      setTile(cx, cy, '.'); SND.play('brick');
+      burst(cx * TS + 8, cy * TS + 8, '#b06a34', 12, 3);
+      burst(cx * TS + 8, cy * TS + 8, '#7c4520', 8, 3);
+      return true;
+    }
+    if (ch === 'X' || ch === '#' || ch === '=' || ch === 'd'){
+      bump(cx, cy); SND.play('bump'); return true;
+    }
+    return false;
+  }
+
+  /* ---------------- プレイヤー ---------------- */
+  const GRAV = 0.46, MAXFALL = 8, ACC = 0.30, FRIC = 0.18, VMAX = 2.30, JUMP = -6.5;
+
+  function updatePlayer(){
+    const p = player;
+    if (p.dead > 0){
+      p.dead--; p.y += p.vy; p.vy = Math.min(MAXFALL, p.vy + GRAV);
+      if (p.dead === 1) respawn();
+      return;
+    }
+    if (p.enterPipe > 0){ p.enterPipe--; p.y += 1.1; return; }
+
+    const L = IN.down('left'), R = IN.down('right');
+    if (p.hurt > 0) p.hurt--;
+
+    if (L && !R){ p.vx -= ACC; p.face = -1; }
+    else if (R && !L){ p.vx += ACC; p.face = 1; }
+    else {
+      if (p.vx > 0) p.vx = Math.max(0, p.vx - FRIC);
+      else if (p.vx < 0) p.vx = Math.min(0, p.vx + FRIC);
+    }
+    p.vx = Math.max(-VMAX, Math.min(VMAX, p.vx));
+
+    // ジャンプ（押しっぱなしで少し伸びる / 猶予フレームあり）
+    if (p.onGround) p.coyote = 6; else if (p.coyote > 0) p.coyote--;
+    if (IN.justDown('jump') && p.coyote > 0){
+      p.vy = JUMP; p.onGround = false; p.coyote = 0; p.jumpHold = 10;
+      SND.play('jump');
+    }
+    if (p.jumpHold > 0){
+      p.jumpHold--;
+      if (IN.down('jump')) p.vy -= 0.20; else p.jumpHold = 0;
+    }
+
+    p.vy = Math.min(MAXFALL, p.vy + GRAV);
+
+    // 横移動
+    p.x += p.vx;
+    if (bodySolid(p.x, p.y, p.w, p.h)){
+      const step = p.vx > 0 ? -1 : 1;
+      while (bodySolid(p.x, p.y, p.w, p.h)) p.x += step;
+      p.vx = 0;
+    }
+    if (p.x < 0){ p.x = 0; p.vx = 0; }
+    if (p.x > W * TS - p.w){ p.x = W * TS - p.w; p.vx = 0; }
+
+    // 縦移動
+    const wasAir = !p.onGround;
+    p.y += p.vy; p.onGround = false;
+    if (bodySolid(p.x, p.y, p.w, p.h)){
+      if (p.vy > 0){
+        while (bodySolid(p.x, p.y, p.w, p.h)) p.y -= 1;
+        p.onGround = true;
+        if (wasAir && p.vy > 3) SND.play('land');
+        p.vy = 0;
+      } else {
+        while (bodySolid(p.x, p.y, p.w, p.h)) p.y += 1;
+        p.vy = 0; p.jumpHold = 0;
+        const cy = Math.floor((p.y - 1) / TS);
+        const cx0 = Math.floor(p.x / TS), cx1 = Math.floor((p.x + p.w - 1) / TS);
+        let done = hitBlock(cx0, cy);
+        if (!done && cx1 !== cx0) hitBlock(cx1, cy);
+      }
+    }
+
+    // Bボタン : 目の前 / 真上のブロックを叩く
+    if (IN.justDown('hit')){
+      const cyH = Math.floor((p.y + 2) / TS);
+      const cxF = Math.floor((p.x + p.w / 2 + p.face * 10) / TS);
+      const cxC = Math.floor((p.x + p.w / 2) / TS);
+      if (!hitBlock(cxF, cyH)) {
+        if (!hitBlock(cxC, Math.floor((p.y - 2) / TS))) {
+          if (!hitBlock(cxF, cyH + 1)) SND.play('kick');
+        }
+      }
+    }
+
+    // コイン回収
+    const x0 = Math.floor(p.x / TS), x1 = Math.floor((p.x + p.w - 1) / TS);
+    const y0 = Math.floor(p.y / TS), y1 = Math.floor((p.y + p.h - 1) / TS);
+    for (let cy = y0; cy <= y1; cy++)
+      for (let cx = x0; cx <= x1; cx++)
+        if (tile(cx, cy) === 'o'){
+          setTile(cx, cy, '.'); coins++; SND.play('coin');
+          burst(cx * TS + 8, cy * TS + 8, '#ffd24a', 6, 1.4);
+          if (events.onCoin) events.onCoin(coins);
+        }
+
+    // 台座に乗る
+    if (p.onGround){
+      const fy = Math.floor((p.y + p.h + 1) / TS);
+      for (let cx = x0; cx <= x1; cx++){
+        const pd = pedestals.find(q => q.cx === cx && q.cy === fy);
+        if (pd && !pd.lit){
+          pd.lit = true;
+          const idx = pedestals.indexOf(pd);
+          SND.play('appear'); shake(8);
+          burst(cx * TS + 8, fy * TS, '#a070e0', 14, 2.6);
+          if (events.onPedestal) events.onPedestal(idx);
+        }
+      }
+      // ボーナスの土管に乗って↓
+      if (IN.justDown('down')){
+        const fy2 = Math.floor((p.y + p.h + 1) / TS);
+        for (let cx = x0 - 1; cx <= x1; cx++){
+          const pp = pipes.find(q => (q.cx === cx || q.cx === cx - 1) && q.cy === fy2);
+          if (pp){
+            p.enterPipe = 26; SND.play('pipe');
+            if (events.onPipe) events.onPipe(pp.id);
+            break;
+          }
+        }
+      }
+      // チェックポイント
+      if (p.x > W * TS * 0.45) checkpoint = { x:p.x, y:p.y };
+      // 安全地点の記録（落ちても少し手前からやり直せるように）
+      if (frame % 6 === 0){
+        safeHist.push({ x:p.x, y:p.y });
+        if (safeHist.length > 12) safeHist.shift();
+      }
+    }
+
+    // ゴール
+    if (goalPos && !level.goalGone &&
+        Math.abs(p.x - goalPos.x) < 14 && Math.abs(p.y - goalPos.y) < 64){
+      if (events.onGoal) events.onGoal();
+    }
+    // 封印の扉
+    if (gatePos && p.x + p.w > gatePos.x && p.x < gatePos.x + TS){
+      if (events.onGate) events.onGate();
+    }
+    // 落下ミス
+    if (p.y > H * TS + 24 && p.dead === 0) die();
+
+    p.anim += Math.abs(p.vx) * 0.22;
+    if (timeLeft > 0){
+      if (++timeAcc >= 25){ timeAcc = 0; timeLeft--; if (timeLeft <= 0) die(); }
+    }
+  }
+
+  function die(){
+    const p = player;
+    p.dead = 72; p.vy = -5.2; p.vx = 0;
+    SND.play('hurt'); SND.stopBGM();
+    if (events.onDeath) events.onDeath();
+  }
+  function respawn(){
+    const p = player;
+    // 直前に立っていた場所（約1秒前）へ。なければチェックポイント→開始地点
+    const s = safeHist.length ? safeHist[0] : (checkpoint || startPos());
+    safeHist = [{ x:s.x, y:s.y }];
+    p.x = s.x; p.y = s.y; p.vx = p.vy = 0; p.dead = 0; p.hurt = 40;
+    p.onGround = false;
+    if (level.time) timeLeft = level.time;
+    SND.playBGM(currentBgm());
+    if (events.onRespawn) events.onRespawn();
+  }
+  function startPos(){
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+      if (level.rows[y][x] === 'S') return { x:x * TS + 3, y:y * TS + 1 };
+    return { x:32, y:0 };
+  }
+  function currentBgm(){
+    if (level.theme === 'glitch' && glitchLv >= 2) return 'unstable';
+    return THEMES[level.theme].bgm;
+  }
+
+  /* ---------------- 敵 ---------------- */
+  function updateEnemies(){
+    const p = player;
+    enemies.forEach(en => {
+      if (en.dead) return;
+      if (en.flat > 0){ if (--en.flat === 0) en.dead = true; return; }
+      if (en.x - cam < -40 || en.x - cam > VW + 90) { /* 画面外でも歩かせる */ }
+      en.anim += 0.12;
+      en.vy = Math.min(MAXFALL, en.vy + GRAV);
+      en.x += en.vx;
+      if (bodySolid(en.x, en.y, en.w, en.h)){
+        const step = en.vx > 0 ? -1 : 1;
+        while (bodySolid(en.x, en.y, en.w, en.h)) en.x += step;
+        en.vx *= -1;
+      }
+      en.y += en.vy;
+      if (bodySolid(en.x, en.y, en.w, en.h)){
+        if (en.vy > 0){
+          while (bodySolid(en.x, en.y, en.w, en.h)) en.y -= 1;
+          en.vy = 0;
+          // 崖で折り返す（穴に落ちない）
+          const ahead = Math.floor((en.x + (en.vx > 0 ? en.w + 2 : -2)) / TS);
+          const below = Math.floor((en.y + en.h + 2) / TS);
+          if (!isSolid(ahead, below)) en.vx *= -1;
+        } else {
+          while (bodySolid(en.x, en.y, en.w, en.h)) en.y += 1;
+          en.vy = 0;
+        }
+      }
+      if (en.y > H * TS + 40){ en.dead = true; return; }
+
+      // プレイヤーとの接触
+      if (p.dead || p.enterPipe) return;
+      if (p.x + p.w > en.x + 1 && p.x < en.x + en.w - 1 &&
+          p.y + p.h > en.y + 2 && p.y < en.y + en.h){
+        if (p.vy > 0.8 && p.y + p.h < en.y + en.h * 0.75){
+          en.flat = 26; en.vx = 0;
+          p.vy = -5.4; p.jumpHold = 0;
+          SND.play('stomp'); coins += 0;
+          burst(en.x + 7, en.y + 6, '#ffffff', 10, 2.4);
+          floatText(en.x + 7, en.y - 2, '100', '#fff');
+        } else if (p.hurt === 0){
+          p.hurt = 72; SND.play('hurt'); shake(10);
+          p.vx = (p.x < en.x ? -2.2 : 2.2); p.vy = -3.2;
+          if (events.onHurt) events.onHurt();
+        }
+      }
+    });
+    enemies = enemies.filter(e => !e.dead);
+  }
+
+  /* ---------------- 幻のスター ---------------- */
+  function platformTops(){
+    const out = [];
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 2; x < W - 2; x++)
+        if (tile(x, y) === '=' && !isSolid(x, y - 1)) out.push({ x:x * TS, y:(y - 3) * TS });
+    return out;
+  }
+  function updateStar(){
+    const s = starEnt; if (!s || !s.alive) return;
+    s.t += 0.055;
+    s.y = s.by + Math.sin(s.t) * 7;
+    const p = player;
+    const dx = (p.x + p.w / 2) - (s.x + 8), dy = (p.y + p.h / 2) - (s.y + 8);
+    if (Math.hypot(dx, dy) < 22 && !p.dead){
+      if (s.flee < 3){
+        s.flee++;
+        const tops = platformTops().filter(t => Math.abs(t.x - s.x) > 90);
+        const t = tops.length ? tops[(s.flee * 7 + 3) % tops.length]
+                              : { x:Math.max(20, (W - 8) * TS - s.flee * 160), y:40 };
+        s.x = t.x; s.by = Math.max(24, t.y); s.y = s.by;
+        SND.play('starLost'); shake(8);
+        burst(s.x + 8, s.y + 8, '#ffd24a', 18, 3.2);
+        if (events.onStarFlee) events.onStarFlee(s.flee);
+      } else {
+        s.alive = false; s.got = true;
+        SND.play('star'); shake(14);
+        burst(s.x + 8, s.y + 8, '#ffffff', 30, 4);
+        burst(s.x + 8, s.y + 8, '#ffd24a', 30, 4);
+        if (events.onStarGet) events.onStarGet();
+      }
+    }
+  }
+
+  /* ---------------- 更新 ---------------- */
+  function update(){
+    frame++;
+    if (shakeT > 0) shakeT--;
+    if (!freeze){
+      updatePlayer();
+      updateEnemies();
+      updateStar();
+    }
+    // パーティクル
+    particles.forEach(q => { q.x += q.vx; q.y += q.vy; q.vy += q.g; q.life--; });
+    particles = particles.filter(q => q.life > 0);
+    floaters.forEach(f => { f.y -= 0.42; f.life--; });
+    floaters = floaters.filter(f => f.life > 0);
+    bumps.forEach(b => b.t--);
+    bumps = bumps.filter(b => b.t > 0);
+    // 雪
+    if (level && level.theme === 'snow'){
+      flakes.forEach(f => {
+        f.y += f.v; f.x += Math.sin((frame + f.p * 40) * 0.02) * 0.35;
+        if (f.y > VH){ f.y = -2; f.x = Math.random() * VW; }
+      });
+    }
+    // カメラ
+    const target = player.x - 104;
+    cam = Math.max(0, Math.min(W * TS - VW, target));
+  }
+
+  /* ---------------- 描画 ---------------- */
+  function drawBg(g){
+    const th = THEMES[level.theme];
+    g.fillStyle = th.sky; g.fillRect(0, 0, VW, VH);
+    if (th.decor === 'hills'){
+      g.fillStyle = th.band;
+      g.fillRect(0, 96, VW, 10);
+      // 丘
+      decor.forEach(d => {
+        const sx = d.x - cam * 0.5;
+        if (sx < -90 || sx > VW + 90) return;
+        if (d.t === 'hill'){
+          g.fillStyle = '#2f8440';
+          g.beginPath(); g.arc(sx, 186, d.r, Math.PI, 0); g.fill();
+          g.fillStyle = '#1a5428';
+          g.beginPath(); g.arc(sx - d.r * .3, 186, d.r * .55, Math.PI, 0); g.fill();
+        }
+      });
+      decor.forEach(d => {
+        const sx = d.x - cam * 0.35;
+        if (sx < -70 || sx > VW + 70) return;
+        if (d.t === 'cloud'){
+          g.fillStyle = '#ffffff';
+          const s = d.s;
+          g.fillRect(sx, d.y, 18 * s, 6); g.fillRect(sx + 5, d.y - 5, 9 * s, 6);
+          g.fillRect(sx - 4, d.y + 3, 24 * s, 5);
+        }
+        if (d.t === 'tree'){
+          const bx = d.x - cam * 0.7, by = 150;
+          if (bx < -40 || bx > VW + 40) return;
+          g.fillStyle = '#1a5428';
+          for (let i = 0; i < 3; i++)
+            g.fillRect(bx - (10 - i * 3) * d.s, by + i * 10, (20 - i * 6) * d.s, 10);
+          g.fillStyle = '#4a2a0e'; g.fillRect(bx - 2, by + 30, 4, 10);
+        }
+      });
+    }
+    if (th.decor === 'void'){
+      stars.forEach(s => {
+        const b = 0.25 + 0.75 * Math.abs(Math.sin(frame * 0.02 + s.b * 6));
+        g.fillStyle = 'rgba(160,112,224,' + b.toFixed(2) + ')';
+        g.fillRect((s.x - cam * 0.1 + VW) % VW, s.y, s.s, s.s);
+      });
+      const gl = 40 + Math.sin(frame * 0.03) * 12;
+      g.fillStyle = 'rgba(40,20,70,.55)';
+      g.beginPath(); g.arc(VW / 2, VH / 2, gl + 40, 0, 6.3); g.fill();
+    }
+    if (th.decor === 'snow' || th.decor === 'stars'){
+      stars.forEach(s => {
+        const b = 0.3 + 0.7 * Math.abs(Math.sin(frame * 0.03 + s.b * 6));
+        g.fillStyle = 'rgba(255,255,255,' + b.toFixed(2) + ')';
+        g.fillRect((s.x - cam * 0.08 + VW) % VW, s.y, s.s, s.s);
+      });
+      g.fillStyle = 'rgba(120,160,255,.10)';
+      g.fillRect(0, 150, VW, VH - 150);
+      // 遠景の山
+      g.fillStyle = '#16255c';
+      for (let i = 0; i < 8; i++){
+        const bx = i * 70 - (cam * 0.25) % 70 - 40;
+        g.beginPath(); g.moveTo(bx, 180); g.lineTo(bx + 35, 128); g.lineTo(bx + 70, 180); g.fill();
+      }
+      g.fillStyle = '#e8f0ff';
+      for (let i = 0; i < 8; i++){
+        const bx = i * 70 - (cam * 0.25) % 70 - 40;
+        g.beginPath(); g.moveTo(bx + 24, 144); g.lineTo(bx + 35, 128); g.lineTo(bx + 46, 144); g.fill();
+      }
+    }
+  }
+
+  function drawTiles(g){
+    const th = THEMES[level.theme];
+    const x0 = Math.max(0, Math.floor(cam / TS) - 1);
+    const x1 = Math.min(W - 1, Math.floor((cam + VW) / TS) + 1);
+    for (let cy = 0; cy < H; cy++){
+      for (let cx = x0; cx <= x1; cx++){
+        const ch = grid[cy][cx];
+        if (ch === '.' || ch === 'S' || ch === 'G') continue;
+        const bz = bumps.find(b => b.cx === cx && b.cy === cy);
+        const sy = cy * TS - (bz ? Math.round(Math.sin((10 - bz.t) / 10 * Math.PI) * 5) : 0);
+        const sx = cx * TS - cam;
+        switch (ch){
+          case '#': SPR.draw(g, th.ground, sx, sy); break;
+          case '=': SPR.draw(g, th.plat, sx, sy); break;
+          case 'B': SPR.draw(g, 'brick', sx, sy); break;
+          case 'X': SPR.draw(g, 'used', sx, sy); break;
+          case '?': SPR.draw(g, frame % 48 < 30 ? 'qblock' : (frame % 48 < 39 ? 'qblock2' : 'qblock3'), sx, sy); break;
+          case 'o': SPR.draw(g, frame % 40 < 26 ? 'coin1' : 'coin2', sx, sy); break;
+          case 'd': {
+            SPR.draw(g, 'pedestal', sx, sy);
+            const pd = pedestals.find(q => q.cx === cx && q.cy === cy);
+            const idx = pedestals.indexOf(pd);
+            const cf = CONFIG.cipher.coins[idx];
+            const glow = pd && pd.lit;
+            g.fillStyle = glow ? 'rgba(255,210,74,.22)' : 'rgba(160,112,224,.14)';
+            g.fillRect(sx - 4, sy - 22, 24, 24);
+            if (cf){
+              if (glow) SPR.draw(g, 'sym_' + cf.symbol, sx, sy - 20 + Math.sin(frame * .07) * 2);
+              else {
+                g.globalAlpha = .35;
+                SPR.draw(g, 'sym_' + cf.symbol, sx, sy - 20);
+                g.globalAlpha = 1;
+              }
+              FONT.drawCenter(g, String(idx + 1), sx + 8, sy + 5, glow ? '#ffd24a' : '#6a6a90', 1);
+            }
+            break;
+          }
+          case 'I': {
+            // 封印の扉
+            const t = Math.sin(frame * .06) * .5 + .5;
+            g.fillStyle = '#1a1030'; g.fillRect(sx, sy, 16, 16);
+            g.fillStyle = 'rgba(160,112,224,' + (0.35 + t * 0.45).toFixed(2) + ')';
+            g.fillRect(sx + 1, sy, 14, 16);
+            g.fillStyle = '#d0b0ff';
+            g.fillRect(sx + 1, sy, 14, 1); g.fillRect(sx + 1, sy + 15, 14, 1);
+            break;
+          }
+          case '[': case ']': case 'a': case 'b': case 'c': {
+            const isLeft = (ch !== ']');
+            const above = tile(cx, cy - 1);
+            const lip = !(above === '[' || above === ']' || PIPE_IDS[above] != null);
+            SPR.draw(g, (lip ? 'pipeLip' : 'pipeBody') + (isLeft ? 'L' : 'R'), sx, sy);
+            if (PIPE_IDS[ch] != null && lip){
+              // 看板には 記号と ばんごうを 併記する（A1 / B2 / C3）
+              const label = ['A','B','C'][PIPE_IDS[ch]] + (PIPE_IDS[ch] + 1);
+              g.fillStyle = '#101018'; g.fillRect(sx + 8, sy - 15, 17, 13);
+              g.fillStyle = '#ffd24a'; g.fillRect(sx + 8, sy - 15, 17, 1);
+              FONT.drawCenter(g, label, sx + 17, sy - 12, '#ffd24a', 1);
+            }
+            break;
+          }
+        }
+      }
+    }
+    // ゴールの旗
+    if (goalPos && !level.goalGone){
+      const sx = goalPos.x - cam;
+      g.fillStyle = '#e8e8f8'; g.fillRect(sx + 6, goalPos.y - 16, 2, 48);
+      const miss = level.flagDecay || 0;
+      for (let i = 0; i < 16; i++){
+        if (i < miss) continue;
+        const img = SPR.get('flag');
+        if (img) g.drawImage(img, 0, i, 16, 1, sx - 2, goalPos.y - 16 + i, 16, 1);
+      }
+    }
+  }
+
+  function drawEntities(g){
+    enemies.forEach(en => {
+      const sx = en.x - cam - 1, sy = en.y - 1;
+      if (sx < -20 || sx > VW + 20) return;
+      const base = en.kind === 'snow' ? 'snow' : 'tree';
+      if (en.flat > 0) SPR.draw(g, base + '_flat', sx, sy);
+      else SPR.draw(g, base + (Math.floor(en.anim) % 2 ? '_walk2' : '_walk1'), sx, sy, en.vx > 0);
+    });
+
+    if (starEnt && starEnt.alive){
+      const sx = starEnt.x - cam, sy = starEnt.y;
+      const a = 0.65 + Math.sin(frame * .12) * .35;
+      g.save(); g.globalAlpha = a;
+      g.fillStyle = 'rgba(255,230,140,.25)';
+      g.beginPath(); g.arc(sx + 8, sy + 8, 16 + Math.sin(frame * .1) * 3, 0, 6.3); g.fill();
+      g.restore();
+      SPR.draw(g, 'star', sx, sy);
+    }
+
+    // プレイヤー
+    const p = player;
+    if (!(p.hurt > 0 && frame % 6 < 3)){
+      let name = 'hero_idle';
+      if (p.dead > 0) name = 'hero_hurt';
+      else if (!p.onGround) name = 'hero_jump';
+      else if (Math.abs(p.vx) > 0.2) name = (Math.floor(p.anim) % 2 ? 'hero_walk2' : 'hero_walk1');
+      SPR.draw(g, name, p.x - cam - 3, p.y - 1, p.face < 0);
+    }
+
+    particles.forEach(q => {
+      g.fillStyle = q.color;
+      g.fillRect(Math.round(q.x - cam), Math.round(q.y), q.s + 1, q.s + 1);
+    });
+    floaters.forEach(f => {
+      FONT.drawCenter(g, f.text, f.x - cam, f.y, f.color, 1);
+    });
+    if (level.theme === 'snow'){
+      flakes.forEach(f => {
+        g.fillStyle = f.s > 1 ? '#ffffff' : 'rgba(255,255,255,.75)';
+        g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+      });
+    }
+  }
+
+  function drawHud(g){
+    g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(0, 0, VW, 14);
+    FONT.draw(g, level.title, 6, 4, '#ffffff', 1);
+    const coinTxt = glitchText != null ? glitchText
+      : 'x' + String(coins).padStart(2, '0');
+    SPR.draw(g, frame % 40 < 26 ? 'coin1' : 'coin2', 108, -1);
+    FONT.draw(g, coinTxt, 126, 4, glitchText != null ? '#ff5070' : '#ffd24a', 1);
+    if (level.time) FONT.draw(g, 'TIME ' + String(timeLeft).padStart(3, '0'), 196, 4, '#ffffff', 1);
+    else if (level.hudRight) FONT.draw(g, level.hudRight, 190, 4, '#9fe0ff', 1);
+  }
+
+  function draw(){
+    if (!level) return;
+    const g = bctx;
+    drawBg(g);
+    drawTiles(g);
+    drawEntities(g);
+    drawHud(g);
+
+    // 画面へ合成（グリッチ時は走査線をずらす）
+    ctx.clearRect(0, 0, VW, VH);
+    const ox = shakeT > 0 ? (Math.random() - .5) * 3 : 0;
+    const oy = shakeT > 0 ? (Math.random() - .5) * 3 : 0;
+    if (glitchLv <= 0){
+      ctx.drawImage(buf, ox, oy);
+    } else {
+      const amp = glitchLv * 2.2;
+      if (glitchLv >= 2){
+        ctx.globalAlpha = .5;
+        ctx.drawImage(buf, -glitchLv + ox, oy);
+        ctx.globalAlpha = 1;
+      }
+      for (let y = 0; y < VH; y += 2){
+        const n = Math.sin((y * 0.21) + frame * 0.33) * Math.sin(frame * 0.07 + y * .02);
+        const sx = (Math.random() < 0.06 ? (Math.random() - .5) * amp * 5 : n * amp);
+        ctx.drawImage(buf, 0, y, VW, 2, Math.round(sx + ox), y + oy, VW, 2);
+      }
+      if (glitchLv >= 3 && Math.random() < 0.3){
+        const by = Math.random() * VH | 0, bh = 4 + Math.random() * 16;
+        ctx.fillStyle = Math.random() < .5 ? 'rgba(255,80,112,.35)' : 'rgba(160,224,255,.3)';
+        ctx.fillRect(0, by, VW, bh);
+      }
+    }
+  }
+
+  /* ---------------- 外部API ---------------- */
+  return {
+    init, load, update, draw, resize, events, player,
+    get coins(){ return coins; }, set coins(v){ coins = v; },
+    get frame(){ return frame; },
+    get level(){ return level; },
+    get cam(){ return cam; },
+    get pedestals(){ return pedestals; },
+    get starEntity(){ return starEnt; },
+    setFreeze(v){ freeze = v; },
+    isFrozen(){ return freeze; },
+    setGlitch(lv){ glitchLv = lv; },
+    get glitchLevel(){ return glitchLv; },
+    setGlitchText(t){ glitchText = t; },
+    shake, burst, floatText, die, respawn, currentBgm,
+    TS, VW, VH
+  };
+})();
+
+</script>
+<script>
+/* js/scenes.js */
+/* =====================================================================
+   scenes.js — シーン遷移 / 物語演出 / 暗号入力
+   TITLE → 1-1 → 1-? → 0-0 → 0-1 → BONUS → ENDING
+   ===================================================================== */
+const SCENE = (() => {
+
+  const SEQ = ['1-1', '1-?', '0-0', '0-1', 'bonus'];
+  const SYM = { star:'★', snow:'❄', bell:'🔔', gift:'🎁', candle:'🕯' };
+  const SAVE_KEY = 'world00_save_v1';
+
+  let cv, ctx, cur = null, st = {};
+  let flakes = [], stars = [];
+
+  /* =============== UI ヘルパ =============== */
+  const UI = {
+    el:{},
+    boot(){
+      this.el = {
+        text: document.getElementById('overlay-text'),
+        textBody: document.getElementById('ov-text-body'),
+        hint: document.getElementById('overlay-hint'),
+        hintBody: document.getElementById('ov-hint-body'),
+        code: document.getElementById('overlay-code'),
+        codePrompt: document.getElementById('code-prompt'),
+        codeDisp: document.getElementById('code-display'),
+        codeErr: document.getElementById('code-error'),
+        codeKeys: document.getElementById('code-keys'),
+        codeDel: document.getElementById('code-del'),
+        codeOk: document.getElementById('code-ok'),
+        fader: document.getElementById('fader'),
+        stage: document.getElementById('stage')
+      };
+      this.el.codeDel.addEventListener('click', () => this.codeInput('DEL'));
+      this.el.codeOk.addEventListener('click', () => this.codeInput('OK'));
+      window.addEventListener('keydown', (e) => {
+        if (this.el.code.classList.contains('hidden')) return;
+        if (/^[a-zA-Z0-9]$/.test(e.key)) this.codeInput(e.key.toUpperCase());
+        else if (e.key === 'Backspace'){ e.preventDefault(); this.codeInput('DEL'); }
+        else if (e.key === 'Enter'){ e.preventDefault(); this.codeInput('OK'); }
+      });
+    },
+    /* 本文表示（文字送りあり） */
+    say(html, opt){
+      opt = opt || {};
+      const e = this.el;
+      // 前のメッセージの自動消去タイマーが、今回の文字送りを殺さないようにする
+      clearTimeout(this._hideT); this._hideT = null;
+      clearInterval(this._typer); this._typer = null;
+      e.text.classList.remove('hidden');
+      e.text.classList.toggle('overlay-endtop', opt.pos === 'top');
+      e.textBody.parentElement.classList.toggle('ending', !!opt.small);
+      if (opt.type){
+        e.textBody.textContent = '';
+        const plain = html;
+        let i = 0;
+        this._typer = setInterval(() => {
+          e.textBody.textContent = plain.slice(0, ++i);
+          if (i % 2 === 0) SND.play('type');
+          if (i >= plain.length){ clearInterval(this._typer); if (opt.then) opt.then(); }
+        }, opt.speed || 55);
+      } else {
+        e.textBody.innerHTML = html;
+        if (opt.then) setTimeout(opt.then, opt.wait || 0);
+      }
+      if (opt.ms) { clearTimeout(this._hideT); this._hideT = setTimeout(() => this.hide(), opt.ms); }
+    },
+    hide(){ clearInterval(this._typer); this.el.text.classList.add('hidden'); },
+    hint(html){
+      if (!html){ this.el.hint.classList.add('hidden'); return; }
+      this.el.hint.classList.remove('hidden');
+      this.el.hintBody.innerHTML = html;
+    },
+    fade(a, ms){
+      this.el.fader.style.transition = 'opacity ' + (ms || 250) + 'ms linear';
+      this.el.fader.style.opacity = a;
+    },
+    flash(){
+      const f = this.el.fader;
+      f.classList.add('flash'); f.style.transition = 'none'; f.style.opacity = .85;
+      setTimeout(() => { f.style.transition = 'opacity 400ms linear'; f.style.opacity = 0;
+                         setTimeout(() => f.classList.remove('flash'), 420); }, 40);
+    },
+    shake(on){ this.el.stage.classList.toggle('shake', !!on); },
+    glitchCss(on){ this.el.stage.classList.toggle('glitch', !!on); },
+
+    /* ---- コード入力パネル ---- */
+    _code:null,
+    codeOpen(cfg){
+      this._code = { value:'', ...cfg };
+      const e = this.el;
+      e.code.classList.remove('hidden');
+      e.codePrompt.textContent = cfg.prompt || '';
+      e.codeErr.textContent = '';
+      e.codeKeys.innerHTML = '';
+      e.codeKeys.className = cfg.mode === 'digits' ? 'digits' : '';
+      const chars = cfg.mode === 'digits'
+        ? '0123456789'.split('')
+        : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      chars.forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'kbtn'; b.textContent = c;
+        b.addEventListener('click', () => this.codeInput(c));
+        e.codeKeys.appendChild(b);
+      });
+      this.codeRender();
+      this._hintSaved = this.el.hint.classList.contains('hidden') ? null : this.el.hintBody.innerHTML;
+      this.el.hint.classList.add('hidden');
+      ENGINE.setFreeze(true);
+    },
+    codeClose(){
+      this.el.code.classList.add('hidden');
+      if (this._hintSaved){ this.el.hintBody.innerHTML = this._hintSaved;
+                            this.el.hint.classList.remove('hidden'); this._hintSaved = null; }
+      this._code = null;
+      ENGINE.setFreeze(false);
+      IN.clear();
+    },
+    codeRender(){
+      const c = this._code; if (!c) return;
+      const n = c.length;
+      let s = '';
+      for (let i = 0; i < n; i++) s += (c.value[i] || '_');
+      this.el.codeDisp.textContent = s;
+    },
+    codeInput(k){
+      const c = this._code; if (!c) return;
+      if (k === 'DEL'){ c.value = c.value.slice(0, -1); SND.play('select'); this.codeRender(); return; }
+      if (k === 'OK'){
+        if (c.value.length < c.length){ SND.play('error'); this.el.codeErr.textContent = 'みじかすぎる'; return; }
+        if (c.value === String(c.answer).toUpperCase()){
+          SND.play('ok'); this.el.codeErr.textContent = '';
+          this.el.codeDisp.style.color = '#7cff8c';
+          setTimeout(() => { this.el.codeDisp.style.color = '#fff'; this.codeClose(); c.onOk(); }, 650);
+        } else {
+          SND.play('error'); this.el.codeErr.textContent = c.wrong || 'ちがうようだ';
+          c.value = ''; this.codeRender();
+          this.el.stage.classList.add('shake');
+          setTimeout(() => this.el.stage.classList.remove('shake'), 320);
+        }
+        return;
+      }
+      if (c.value.length >= c.length) return;
+      c.value += k; SND.play('select'); this.codeRender();
+      if (c.value.length === c.length) this.el.codeErr.textContent = '';
+    }
+  };
+
+  /* =============== セーブ =============== */
+  function save(stage){
+    if (!CONFIG.options.saveProgress) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ stage, coins: ENGINE.coins })); }
+    catch (e) {}
+  }
+  function loadSave(){
+    if (!CONFIG.options.saveProgress) return null;
+    try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+  /* =============== 共通：背景パーティクル =============== */
+  function initFx(){
+    flakes = []; stars = [];
+    for (let i = 0; i < 60; i++)
+      flakes.push({ x:Math.random() * 256, y:Math.random() * 224,
+                    v:.2 + Math.random() * .6, s:Math.random() < .3 ? 2 : 1 });
+    for (let i = 0; i < 70; i++)
+      stars.push({ x:Math.random() * 256, y:Math.random() * 170,
+                   b:Math.random(), s:Math.random() < .25 ? 2 : 1 });
+  }
+  function drawNight(g, f){
+    const grd = g.createLinearGradient(0, 0, 0, 224);
+    grd.addColorStop(0, '#05081e'); grd.addColorStop(.55, '#0d1840'); grd.addColorStop(1, '#1b2a5e');
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 224);
+    stars.forEach(s => {
+      const b = .3 + .7 * Math.abs(Math.sin(f * .03 + s.b * 6));
+      g.fillStyle = 'rgba(255,255,255,' + b.toFixed(2) + ')';
+      g.fillRect(s.x | 0, s.y | 0, s.s, s.s);
+    });
+    // 雪の地面
+    g.fillStyle = '#dfe8ff'; g.fillRect(0, 196, 256, 28);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 196, 256, 3);
+    g.fillStyle = '#b9c8e8';
+    for (let i = 0; i < 9; i++) g.fillRect(i * 32 + (i % 2 ? 6 : 0), 206 + (i % 3), 20, 2);
+    // もみの木シルエット
+    g.fillStyle = '#0b2a18';
+    [30, 226].forEach(bx => {
+      for (let i = 0; i < 4; i++) g.fillRect(bx - (16 - i * 4), 150 + i * 13, 32 - i * 8, 14);
+      g.fillStyle = '#2a1a0a'; g.fillRect(bx - 3, 198, 6, 8); g.fillStyle = '#0b2a18';
+    });
+    flakes.forEach(s => {
+      s.y += s.v; s.x += Math.sin((f + s.y) * .02) * .3;
+      if (s.y > 224){ s.y = -2; s.x = Math.random() * 256; }
+      g.fillStyle = s.s > 1 ? '#fff' : 'rgba(255,255,255,.7)';
+      g.fillRect(s.x | 0, s.y | 0, s.s, s.s);
+    });
+  }
+
+  /* =============== TITLE =============== */
+  const TITLE = {
+    enter(){
+      UI.hide(); UI.hint(null); UI.fade(0);
+      const sv = loadSave();
+      st = { f:0, sel:0, opts: sv ? ['CONTINUE - ' + sv.stage, 'NEW GAME'] : ['PUSH  START'], sv };
+      SND.playBGM('snowsong');
+    },
+    update(){
+      st.f++;
+      if (st.opts.length > 1){
+        if (IN.justDown('left') || IN.justDown('right') || IN.justDown('down')){
+          st.sel = (st.sel + 1) % st.opts.length; SND.play('select');
+        }
+      }
+      if (IN.justDown('jump') || IN.justDown('hit')){
+        SND.play('ok');
+        const sv = st.sv;
+        if (sv && st.sel === 0) start(sv.stage, sv.coins || 0);
+        else { clearSave(); go(CARD, { next:'1-1', title:'WORLD 1-1', sub:'CHRISTMAS EVE', coins:0 }); }
+      }
+    },
+    draw(g){
+      drawNight(g, st.f);
+      const yo = Math.sin(st.f * .04) * 2;
+      SPR.draw(g, 'star', 120, 28 + yo);
+      FONT.drawCenter(g, 'WORLD 0-0', 128, 58, '#ffd24a', 3);
+      FONT.drawCenter(g, 'THE LOST CHRISTMAS STAR', 128, 84, '#ffffff', 1);
+      FONT.drawCenter(g, '- 8BIT CHRISTMAS ADVENTURE -', 128, 98, '#8fa0d0', 1);
+      // ヒーローと敵
+      SPR.draw(g, st.f % 20 < 10 ? 'hero_walk1' : 'hero_walk2', 98, 180);
+      SPR.draw(g, st.f % 24 < 12 ? 'snow_walk1' : 'snow_walk2', 142, 180);
+      st.opts.forEach((o, i) => {
+        const on = i === st.sel;
+        if (on && st.f % 40 < 24 || !on)
+          FONT.drawCenter(g, (on ? '> ' : '  ') + o, 128, 136 + i * 16, on ? '#fff' : '#6f7392', 1);
+      });
+      FONT.drawCenter(g, 'FOR ' + String(CONFIG.playerName).toUpperCase(), 128, 166, '#ff8fa0', 1);
+    }
+  };
+
+  /* =============== ステージタイトルカード =============== */
+  const CARD = {
+    enter(a){ st = { f:0, next:a.next, title:a.title, sub:a.sub || '', coins:a.coins };
+              UI.hide(); UI.hint(null); SND.stopBGM(); },
+    update(){
+      st.f++;
+      if (st.f > 96 || IN.justDown('jump')) start(st.next, st.coins, true);
+    },
+    draw(g){
+      g.fillStyle = '#000'; g.fillRect(0, 0, 256, 224);
+      FONT.drawCenter(g, st.title, 128, 92, '#ffffff', 2);
+      if (st.sub) FONT.drawCenter(g, st.sub, 128, 120, '#9fe0ff', 1);
+      SPR.draw(g, 'hero_idle', 120, 140);
+    }
+  };
+
+  /* =============== PLAY（各ステージ共通） =============== */
+  const PLAY = {
+    enter(a){
+      st = { key:a.key, f:0, phase:0, done:false, sub:{} };
+      ENGINE.load(a.key, { keepCoins:true });
+      if (a.coins != null) ENGINE.coins = a.coins;
+      const L = ENGINE.level;
+      L.goalGone = false; L.flagDecay = 0; L.hudRight = '';
+      ENGINE.setGlitch(0); ENGINE.setGlitchText(null);
+      UI.glitchCss(false); UI.shake(false); UI.hide(); UI.hint(null);
+      ENGINE.setFreeze(false);
+      SND.playBGM(ENGINE.currentBgm());
+      save(a.key);
+      bindEvents(st.key);
+      const S = SCRIPT[st.key];
+      if (S && S.enter) S.enter(st);
+    },
+    update(){
+      st.f++;
+      ENGINE.update();
+      const S = SCRIPT[st.key];
+      if (S && S.update) S.update(st);
+    },
+    draw(){ ENGINE.draw(); }
+  };
+
+  /* =============== ENDING =============== */
+  const ENDING = {
+    enter(){
+      st = { f:0, shown:false, starY:-20 };
+      UI.hide(); UI.hint(null); UI.fade(0);
+      SND.stopBGM();
+      setTimeout(() => SND.playBGM('endsong'), 300);
+      clearSave();
+    },
+    update(){
+      st.f++;
+      if (st.starY < 160) st.starY += 1.1;
+      if (st.f === 70) SND.play('bell');
+      if (st.f === 150) SND.play('star');
+      if (st.f === 172 && !st.shown){
+        st.shown = true;
+        const E = CONFIG.ending;
+        const body = '<span class="em">' + E.title + '</span>\n\n' +
+                     E.lines.join('\n') +
+                     (E.from ? '\n\n<span class="em">' + E.from + '</span>' : '');
+        UI.say(body, { pos:'top', small:true });
+      }
+      if (IN.justDown('jump') && st.f > 280){ UI.hide(); TITLEGO(); }
+    },
+    draw(g){
+      drawNight(g, st.f);
+      const cx = 196, sy = st.starY;
+      const glow = 18 + Math.sin(st.f * .07) * 5;
+      g.save();
+      g.fillStyle = 'rgba(255,230,140,.16)';
+      g.beginPath(); g.arc(cx + 8, sy + 8, glow + 14, 0, 6.3); g.fill();
+      g.fillStyle = 'rgba(255,240,180,.22)';
+      g.beginPath(); g.arc(cx + 8, sy + 8, glow, 0, 6.3); g.fill();
+      g.restore();
+      SPR.draw(g, 'star', cx, sy);
+      SPR.draw(g, 'hero_idle', 196, 180);
+      if (st.f > 150) FONT.drawCenter(g, 'THE END', 110, 182, '#ffd24a', 2);
+      if (st.f > 280 && st.f % 40 < 24){
+        g.fillStyle = 'rgba(8,10,28,.85)'; g.fillRect(50, 206, 120, 12);
+        FONT.drawCenter(g, 'PUSH A  -  TITLE', 110, 208, '#ffffff', 1);
+      }
+    }
+  };
+  function TITLEGO(){ go(TITLE); }
+
+  /* =============== ステージ別スクリプト =============== */
+  const SCRIPT = {
+
+    /* ---------- WORLD 1-1 ---------- */
+    '1-1': {
+      enter(s){
+        UI.say('→ を おして すすもう\nA ボタンで ジャンプ / B で ブロックを たたく', { ms:3800 });
+      },
+      update(s){
+        if (s.done) return;
+      }
+    },
+
+    /* ---------- WORLD 1-? : 崩壊 ---------- */
+    '1-?': {
+      enter(s){
+        s.phase = 0; s.decay = 0;
+        UI.say('…なんだか ゲームの ちょうしが わるい', { ms:3000 });
+      },
+      update(s){
+        const L = ENGINE.level, p = ENGINE.player;
+        const prog = p.x / (L.width * 16);
+
+        if (s.phase === 0 && prog > 0.34){
+          s.phase = 1;
+          ENGINE.setGlitchText('x0E'); ENGINE.setGlitch(1);
+          SND.play('glitch'); ENGINE.shake(10);
+        }
+        if (s.phase === 1 && prog > 0.50){
+          s.phase = 2;
+          ENGINE.setGlitchText('x-1'); SND.play('glitch');
+          UI.say('コインの かずが おかしい…', { ms:2400 });
+        }
+        if (s.phase === 2 && prog > 0.64){
+          s.phase = 3;
+          ENGINE.setGlitchText('x??'); ENGINE.setGlitch(2);
+          UI.glitchCss(true); SND.playBGM('unstable'); SND.play('glitch');
+        }
+        if (s.phase === 3 && prog > 0.76){
+          s.phase = 4; SND.play('crash'); ENGINE.shake(26);
+          UI.say('<span class="err">ゴールの はたが …きえる？</span>', { ms:2600 });
+        }
+        if (s.phase === 4){
+          if (ENGINE.frame % 5 === 0 && L.flagDecay < 17) L.flagDecay++;
+          if (L.flagDecay >= 17 && !L.goalGone){ L.goalGone = true; SND.play('starLost'); }
+        }
+        if (s.phase === 4 && prog > 0.90){
+          s.phase = 5;
+          ENGINE.setFreeze(true); ENGINE.setGlitch(3); UI.shake(true);
+          SND.stopBGM(); SND.play('crash');
+          setTimeout(() => {
+            UI.say('存在しないステージが検出されました', { type:true, speed:62, then: () => {
+              setTimeout(() => {
+                UI.say('WORLD 0-0 へ てんそう します', { type:true, speed:52, then: () => {
+                  SND.play('warp');
+                  setTimeout(() => {
+                    UI.hide(); UI.shake(false); UI.glitchCss(false);
+                    UI.fade(1, 600);
+                    setTimeout(() => {
+                      UI.fade(0, 400);
+                      go(CARD, { next:'0-0', title:'WORLD 0-0', sub:'? ? ? ? ?', coins:ENGINE.coins });
+                    }, 650);
+                  }, 900);
+                }});
+              }, 700);
+            }});
+          }, 500);
+        }
+      }
+    },
+
+    /* ---------- WORLD 0-0 : 暗号 ---------- */
+    '0-0': {
+      enter(s){
+        s.found = [];
+        ENGINE.level.hudRight = 'KEY 0/5';
+        UI.hint(hintHtml(s.found));
+        UI.say('ここは 存在しないステージ。\nひかる だいざに のって\n「げんじつの コイン」を さがせ。', { ms:5200 });
+      },
+      update(s){ }
+    },
+
+    /* ---------- WORLD 0-1 : 幻のスター ---------- */
+    '0-1': {
+      enter(s){
+        ENGINE.level.hudRight = 'STAR ?';
+        UI.say('ゆきと ほしぞらの ステージ。\nまぼろしの クリスマススターが ある。', { ms:4200 });
+      },
+      update(s){ }
+    },
+
+    /* ---------- BONUS STAGE ---------- */
+    bonus: {
+      enter(s){
+        ENGINE.level.hudRight = 'A1 B2 C3';
+        UI.hint(CONFIG.bonus.hints.join('<br>') +
+                '<br><br>▼ どかんの うえで ↓（下ボタン）');
+        UI.say('スターは げんじつの どかんの なかに ある。\n3つの どかんから ただしい ものを えらべ。', { ms:4600 });
+      },
+      update(s){ }
+    }
+  };
+
+  function hintHtml(found){
+    const cs = CONFIG.cipher.coins;
+    let s = '<b>■ COIN KEY</b><br>';
+    cs.forEach((c, i) => {
+      const got = found.includes(i);
+      s += (i + 1) + ' : ' + (got ? (SYM[c.symbol] || '?') + ' ' + c.label : '? ? ?') + '<br>';
+    });
+    s += '<br>' + (found.length >= cs.length
+      ? 'すべて みつけた！ → おくの とびらへ'
+      : 'のこり ' + (cs.length - found.length) + 'こ');
+    return s;
+  }
+
+  /* =============== エンジンイベント結線 =============== */
+  function bindEvents(key){
+    const E = ENGINE.events;
+    for (const k in E) delete E[k];
+
+    E.onDeath = () => {
+      UI.say('ミス！ もういちど ちょうせん', { ms:1600 });
+    };
+    E.onRespawn = () => { UI.hide(); };
+
+    if (key === '1-1'){
+      E.onGoal = () => {
+        if (st.done) return;
+        st.done = true;
+        ENGINE.setFreeze(true); SND.stopBGM(); SND.play('goal');
+        UI.say('<span class="em">WORLD 1-1  CLEAR !</span>\nつぎの ステージへ', { ms:2600 });
+        setTimeout(() => {
+          UI.fade(1, 500);
+          setTimeout(() => { UI.fade(0, 400);
+            go(CARD, { next:'1-?', title:'WORLD 1-?', sub:'...?', coins:ENGINE.coins }); }, 560);
+        }, 2000);
+      };
+    }
+
+    if (key === '0-0'){
+      E.onPedestal = (idx) => {
+        if (!st.found.includes(idx)) st.found.push(idx);
+        ENGINE.level.hudRight = 'KEY ' + st.found.length + '/5';
+        const c = CONFIG.cipher.coins[idx];
+        UI.hint(hintHtml(st.found));
+        UI.say('だいざ ' + (idx + 1) + ' が ひかった\n<span class="em">' +
+               (SYM[c.symbol] || '') + '  ' + c.label + '</span>\nこの きごうの コインを さがせ', { ms:2600 });
+        if (st.found.length === CONFIG.cipher.coins.length){
+          setTimeout(() => UI.say('5つ すべて ひかった。\nおくの <span class="em">とびら</span>へ すすめ。', { ms:3400 }), 2700);
+        }
+      };
+      E.onGate = () => {
+        if (st.cleared || ENGINE.isFrozen() || st.gateBusy) return;
+        if (st.found.length < CONFIG.cipher.coins.length){
+          st.gateBusy = true;
+          UI.say('とびらは かたく とじている。\nまだ ' + (CONFIG.cipher.coins.length - st.found.length) +
+                 'つの だいざが ひかっていない。', { ms:2600 });
+          ENGINE.player.x -= 26; ENGINE.player.vx = -1.5;
+          SND.play('error');
+          setTimeout(() => st.gateBusy = false, 900);
+          return;
+        }
+        st.gateBusy = true;
+        UI.hide();
+        UI.codeOpen({
+          prompt: CONFIG.cipher.prompt,
+          length: String(CONFIG.cipher.answer).length,
+          answer: String(CONFIG.cipher.answer).toUpperCase(),
+          wrong: CONFIG.cipher.wrong,
+          mode: 'letters',
+          onOk(){
+            // 解除後に もう一度 とびらに触れて パネルが再表示されるのを防ぐ
+            st.cleared = true;
+            ENGINE.setFreeze(true);
+            UI.flash(); SND.play('warp');
+            UI.say('<span class="em">ふういんが とけた</span>\nWORLD 0-1 が かいほうされた', { ms:2400 });
+            setTimeout(() => {
+              UI.fade(1, 500);
+              setTimeout(() => { UI.fade(0, 400);
+                go(CARD, { next:'0-1', title:'WORLD 0-1', sub:'SNOW & STARS', coins:ENGINE.coins }); }, 560);
+            }, 1800);
+          }
+        });
+        setTimeout(() => {
+          st.gateBusy = false;
+          if (UI._code) { ENGINE.player.x -= 30; }
+        }, 400);
+      };
+    }
+
+    if (key === '0-1'){
+      E.onStarFlee = (n) => {
+        const msg = ['スターは すり抜けた…',
+                     'もう いちど！ スターが にげる',
+                     'スターは この せかいに とどまれない'];
+        UI.say('<span class="em">' + msg[Math.min(n, 3) - 1] + '</span>', { ms:2000 });
+        ENGINE.level.hudRight = 'STAR ' + n + '/3';
+      };
+      E.onStarGet = () => {
+        if (st.done) return;
+        st.done = true;
+        ENGINE.setFreeze(true); SND.stopBGM();
+        UI.flash();
+        setTimeout(() => {
+          UI.say('アイテムの てんそうが かんりょうしました', { type:true, speed:58, then: () => {
+            setTimeout(() => {
+              UI.say('てんそうさき : <span class="err">げんじつ せかい</span>', { type:false });
+              SND.play('starLost');
+              setTimeout(() => {
+                UI.say('スターは がめんの そとへ きえた。\nBONUS STAGE へ…', { ms:3000 });
+                setTimeout(() => {
+                  UI.fade(1, 500);
+                  setTimeout(() => { UI.fade(0, 400);
+                    go(CARD, { next:'bonus', title:'BONUS STAGE', sub:'FIND THE REAL PIPE', coins:ENGINE.coins }); }, 560);
+                }, 2600);
+              }, 1800);
+            }, 500);
+          }});
+        }, 600);
+      };
+    }
+
+    if (key === 'bonus'){
+      E.onPipe = (id) => {
+        if (st.done) return;
+        if (id !== CONFIG.bonus.correct){
+          SND.play('error');
+          UI.say(CONFIG.bonus.wrong, { ms:2200 });
+          return;
+        }
+        SND.play('appear');
+        setTimeout(() => {
+          UI.codeOpen({
+            prompt: CONFIG.bonus.prompt,
+            length: String(CONFIG.bonus.code).length,
+            answer: String(CONFIG.bonus.code).toUpperCase(),
+            wrong: 'コードが ちがう',
+            mode: /^\d+$/.test(String(CONFIG.bonus.code)) ? 'digits' : 'letters',
+            onOk(){
+              st.done = true;
+              UI.flash(); SND.play('ok');
+              UI.say('<span class="em">ロック かいじょ</span>', { ms:1600 });
+              setTimeout(() => {
+                UI.fade(1, 700);
+                setTimeout(() => { UI.fade(0, 600); go(ENDING); }, 760);
+              }, 1500);
+            }
+          });
+        }, 420);
+      };
+    }
+  }
+
+  /* =============== シーン制御 =============== */
+  function go(scene, arg){
+    if (UI._code) UI.codeClose();   // 画面が変わるときに入力パネルを持ち越さない
+    cur = scene; scene.enter(arg || {});
+  }
+  function start(key, coins, fromCard){
+    if (key === 'ending'){ go(ENDING); return; }
+    if (!LEVELS[key]) key = '1-1';
+    go(PLAY, { key, coins });
+  }
+
+  function boot(canvas){
+    cv = canvas; ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    UI.boot(); initFx();
+    const q = new URLSearchParams(location.search);
+    const s = q.get('stage');
+    if (s === 'ending') go(ENDING);
+    else if (s && LEVELS[s]) go(CARD, { next:s, title:(LEVELS[s].title || s), coins:0 });
+    else if (CONFIG.options.skipTitle) start('1-1', 0);
+    else go(TITLE);
+  }
+
+  function update(){ if (cur && cur.update) cur.update(); }
+  function draw(){
+    if (!cur) return;
+    if (cur.draw.length > 0) cur.draw(ctx);
+    else cur.draw();
+  }
+  function reset(){ clearSave(); UI.hide(); UI.hint(null); UI.codeClose(); UI.fade(0);
+                    UI.glitchCss(false); UI.shake(false); go(TITLE); }
+
+  return { boot, update, draw, reset, UI, go, TITLE, start };
+})();
+
+</script>
+<script>
+/* js/main.js */
+/* =====================================================================
+   main.js — 起動とメインループ
+   デバッグ: ?stage=1-1 / 1-? / 0-0 / 0-1 / bonus / ending
+   ===================================================================== */
+(function(){
+  const cv = document.getElementById('screen');
+  let running = false, last = 0, acc = 0;
+  const STEP = 1000 / 60;
+
+  function loop(t){
+    requestAnimationFrame(loop);
+    if (!running) return;
+    if (!last) last = t;
+    acc += Math.min(100, t - last);
+    last = t;
+    let guard = 0;
+    while (acc >= STEP && guard < 4){
+      SCENE.update();
+      IN.endFrame();
+      acc -= STEP; guard++;
+    }
+    if (guard >= 4) acc = 0;
+    SCENE.draw();
+  }
+
+  function startGame(){
+    const boot = document.getElementById('boot');
+    boot.classList.add('gone');
+    SND.init();
+    SND.setMuted(!!CONFIG.options.startMuted);
+    syncSoundBtn();
+    SCENE.boot(cv);
+    running = true;
+    last = 0;
+    ENGINE.resize();
+  }
+
+  function syncSoundBtn(){
+    const b = document.getElementById('btn-sound');
+    b.innerHTML = SND.isMuted() ? '♪ SOUND OFF' : '♪ SOUND ON';
+  }
+
+  window.addEventListener('load', () => {
+    SPR.init();
+    const bad = SPR.validate();
+    if (bad.length) console.warn('[sprite data]', bad);
+    IN.init();
+    ENGINE.init(cv);
+
+    // タイトル画面（起動前）の静止画を一度描く
+    const g = cv.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 256, 224);
+
+    document.getElementById('boot-start').addEventListener('click', startGame);
+    document.getElementById('boot').addEventListener('click', (e) => {
+      if (e.target.id === 'boot') startGame();
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      SND.setMuted(!SND.isMuted());
+      syncSoundBtn();
+      if (!SND.isMuted()){ SND.resume(); SND.playBGM(ENGINE.level ? ENGINE.currentBgm() : 'snowsong'); }
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (confirm('さいしょから やりなおしますか？（セーブも消えます）')) SCENE.reset();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) SND.stopBGM();
+      else if (running){ SND.resume(); if (ENGINE.level) SND.playBGM(ENGINE.currentBgm()); }
+    });
+
+    // iOS の二本指ズーム抑止
+    document.addEventListener('gesturestart', e => e.preventDefault());
+    document.addEventListener('dblclick', e => e.preventDefault());
+
+    requestAnimationFrame(loop);
+  });
+})();
+
+</script>
+
+<script>
+/* オフライン対応。失敗しても ゲーム本体には影響しない */
+var swOK = location.protocol === 'https:' ||
+           location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+if ('serviceWorker' in navigator && swOK){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
