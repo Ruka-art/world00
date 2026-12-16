@@ -98,6 +98,8 @@ html,body{
 .overlay.hidden{display:none}
 /* 文章・ヒントはタップを邪魔しない */
 #overlay-text,#overlay-hint{pointer-events:none}
+/* ヒントが出ているときの本文：画面下に逃がしてヒントと重ねない */
+.overlay.overlay-low{align-items:flex-end;justify-content:center;padding:0 4% 5%}
 /* エンディング用：上寄せ＋小さめ（絵を隠さない） */
 .overlay.overlay-endtop{align-items:flex-start;justify-content:center;padding-top:3%}
 .ov-inner.ending{
@@ -124,6 +126,12 @@ html,body{
   font-size:clamp(8px,2.1vw,11px);line-height:1.45;
 }
 .ov-inner.hint b{color:var(--gold);letter-spacing:.08em}
+/* ボーナス用：画面上部の横帯（土管に重ならない） */
+.overlay.hint-bar{align-items:flex-start;justify-content:center;padding:6% 3% 0}
+.overlay.hint-bar .ov-inner.hint{
+  max-width:97%;text-align:center;
+  font-size:clamp(7px,1.9vw,10px);line-height:1.4;padding:5px 8px;
+}
 #ov-text-body .em{color:var(--gold)}
 #ov-text-body .err{color:var(--red)}
 
@@ -342,10 +350,12 @@ const CONFIG = {
   },
 
   /* ------------------------------------------------------------------
-     3. BONUS STAGE ＝ 現実の土管3つ
+     3. BONUS STAGE ＝ ゲーム内の土管3つ（現実の小道具は不要）
         hints    : ゲーム画面に表示する謎解きヒント（行ごと）
-        correct  : 正解の土管（0=A / 1=B / 2=C）※演出用
-        code     : 正解の土管の中に書いておく解除コード
+        correct  : 正解の土管（0=A / 1=B / 2=C）
+        code     : 正解の土管に入ったあとに聞かれる解除コード
+                   ※ prompt にコードの導き方を書いてあるので、
+                     code を変えたら prompt も必ず合わせること
      ------------------------------------------------------------------ */
   bonus: {
     hints: [
@@ -355,7 +365,7 @@ const CONFIG = {
     ],
     correct: 2,
     code: '1225',
-    prompt: 'どかんの なかに かかれた\nかいじょコードを にゅうりょく',
+    prompt: 'どかんの おくに ロックが ある。\nかいじょコードは クリスマスの ひづけ 4けた',
     wrong: 'からっぽだ… べつの どかんを さがそう'
   },
 
@@ -620,7 +630,13 @@ const SND = (() => {
              tone({type:'square', f:f, d:0.22, v:0.22, delay:i*0.12})); },
     bell(){ tone({type:'triangle', f:1568, d:0.5, v:0.2});
             tone({type:'triangle', f:2093, d:0.4, v:0.12, delay:0.03}); },
-    type(){ tone({type:'square', f:1400, d:0.02, v:0.08}); }
+    type(){ tone({type:'square', f:1400, d:0.02, v:0.08}); },
+    smash(){ noise({f:600, f2:90, d:0.22, v:0.26, q:0.9});
+             tone({type:'triangle', f:150, f2:60, d:0.2, v:0.3}); },
+    power(){ [392,523,659,784,1047,1319].forEach((f,i) =>
+             tone({type:'square', f:f, d:0.14, v:0.2, delay:i*0.06})); },
+    shrink(){ [880,740,622,523,440].forEach((f,i) =>
+             tone({type:'square', f:f, d:0.12, v:0.18, delay:i*0.05})); }
   };
   function play(name){ const f = SFX[name]; if (f) f(); }
 
@@ -873,42 +889,79 @@ const SPR = (() => {
       '.bbbb......bbbb.'
     ],
 
-    /* 敵1 : ゆきだま */
+    /* 敵1 : ゆきだるま（1回ふむと からだだけ / 2回で たおせる） */
     snow_walk1: [
       '................',
+      '.....kkkkkk.....',
+      '.....kkkkkk.....',
+      '....kkkkkkkk....',
       '.....eeeeee.....',
+      '....eeeeeeee....',
+      '....ekeooeke....',
+      '....eeeeeeee....',
+      '.....EEEEEE.....',
       '...eeeeeeeeee...',
       '..eeeeeeeeeeee..',
+      '..eeekeeeekeee..',
       '..eeeeeeeeeeee..',
-      '.eeeeeeeeeeeeee.',
-      '.eeekeeeeekeeee.',
-      '.eeekeeeeekeeee.',
-      '.eeeeeeeeeeeeee.',
-      '.eeeeekkkkeeeee.',
-      '.eeeeeeeeeeeeee.',
+      '...EEEEEEEEEE...',
+      '...bbb....bbb...',
+      '..bbbb....bbbb..'
+    ],
+    snow_walk2: [
+      '................',
+      '.....kkkkkk.....',
+      '.....kkkkkk.....',
+      '....kkkkkkkk....',
+      '.....eeeeee.....',
+      '....eeeeeeee....',
+      '....ekeooeke....',
+      '....eeeeeeee....',
+      '.....EEEEEE.....',
+      '...eeeeeeeeee...',
       '..eeeeeeeeeeee..',
-      '..EEEEEEEEEEEE..',
+      '..eeekeeeekeee..',
+      '..eeeeeeeeeeee..',
       '...EEEEEEEEEE...',
       '..bbb......bbb..',
       '.bbbb......bbbb.'
     ],
-    snow_walk2: [
+    /* ゆきだるま : あたまが とれて からだ だけ */
+    snow_body1: [
       '................',
-      '.....eeeeee.....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
       '...eeeeeeeeee...',
       '..eeeeeeeeeeee..',
+      '..eeekeeeekeee..',
       '..eeeeeeeeeeee..',
-      '.eeeeeeeeeeeeee.',
-      '.eeekeeeeekeeee.',
-      '.eeekeeeeekeeee.',
-      '.eeeeeeeeeeeeee.',
-      '.eeeeekkkkeeeee.',
-      '.eeeeeeeeeeeeee.',
       '..eeeeeeeeeeee..',
-      '..EEEEEEEEEEEE..',
+      '..eeeeeeeeeeee..',
       '...EEEEEEEEEE...',
       '...bbb....bbb...',
       '..bbbb....bbbb..'
+    ],
+    snow_body2: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '...eeeeeeeeee...',
+      '..eeeeeeeeeeee..',
+      '..eeekeeeekeee..',
+      '..eeeeeeeeeeee..',
+      '..eeeeeeeeeeee..',
+      '..eeeeeeeeeeee..',
+      '...EEEEEEEEEE...',
+      '..bbb......bbb..',
+      '.bbbb......bbbb.'
     ],
     snow_flat: [
       '................',
@@ -929,19 +982,19 @@ const SPR = (() => {
       '...EEEEEEEEEE...'
     ],
 
-    /* 敵2 : モミノコ */
+    /* 敵2 : クリスマスツリー */
     tree_walk1: [
-      '................',
+      '.......y........',
       '.......pp.......',
       '......pppp......',
-      '.....pppppp.....',
+      '.....pprppp.....',
       '....PPPPPPPP....',
       '......pppp......',
-      '.....pppppp.....',
-      '....pppppppp....',
+      '.....pcpppp.....',
+      '....pppppypp....',
       '...PPPPPPPPPP...',
-      '....pppppppp....',
-      '...pppppppppp...',
+      '....prpppppp....',
+      '...pppppcpppp...',
       '..ppkppppkppp...',
       '..PPPPPPPPPPPP..',
       '....mmmmmmmm....',
@@ -949,17 +1002,17 @@ const SPR = (() => {
       '...bbbb..bbbb...'
     ],
     tree_walk2: [
-      '................',
+      '.......y........',
       '.......pp.......',
       '......pppp......',
-      '.....pppppp.....',
+      '.....pprppp.....',
       '....PPPPPPPP....',
       '......pppp......',
-      '.....pppppp.....',
-      '....pppppppp....',
+      '.....pcpppp.....',
+      '....pppppypp....',
       '...PPPPPPPPPP...',
-      '....pppppppp....',
-      '...pppppppppp...',
+      '....prpppppp....',
+      '...pppppcpppp...',
       '..ppkppppkppp...',
       '..PPPPPPPPPPPP..',
       '....mmmmmmmm....',
@@ -982,6 +1035,82 @@ const SPR = (() => {
       '..PPPPPPPPPPPP..',
       '...mmmmmmmmmm...',
       '...mmmmmmmmmm...',
+      '................'
+    ],
+
+    /* 敵3 : トナカイ */
+    deer_walk1: [
+      '..b..........b..',
+      '..b.b......b.b..',
+      '..bbb......bbb..',
+      '...bb......bb...',
+      '....bbbbbbbb....',
+      '....bkbbbbkb....',
+      '....bbbbbbbb....',
+      '.....bbrrbb.....',
+      '......bbbb......',
+      '...bbbbbbbbbb...',
+      '..bbbbbbbbbbbb..',
+      '..bbbwwwwbbbbb..',
+      '..BBBBBBBBBBBB..',
+      '...BBBBBBBBBB...',
+      '...BB......BB...',
+      '..BBB......BBB..'
+    ],
+    deer_walk2: [
+      '..b..........b..',
+      '..b.b......b.b..',
+      '..bbb......bbb..',
+      '...bb......bb...',
+      '....bbbbbbbb....',
+      '....bkbbbbkb....',
+      '....bbbbbbbb....',
+      '.....bbrrbb.....',
+      '......bbbb......',
+      '...bbbbbbbbbb...',
+      '..bbbbbbbbbbbb..',
+      '..bbbwwwwbbbbb..',
+      '..BBBBBBBBBBBB..',
+      '...BBBBBBBBBB...',
+      '..BB........BB..',
+      '.BBB........BBB.'
+    ],
+    deer_flat: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '...bbbbbbbbbb...',
+      '..bbbwwwwbbbbb..',
+      '..BBBBBBBBBBBB..',
+      '...BBBBBBBBBB...',
+      '...BBBBBBBBBB...',
+      '................'
+    ],
+
+    /* パワーアップ : きのこ */
+    mushroom: [
+      '................',
+      '....kkkkkkkk....',
+      '..kkrrwwwwrrkk..',
+      '.krrrwwwwwwrrrk.',
+      '.krwwwwrrwwwwrk.',
+      'kkrwwwrrrrwwwrkk',
+      'krrrrrrrrrrrrrrk',
+      'krrrrrrrrrrrrrrk',
+      '.kkkkkkkkkkkkkk.',
+      '...kssssssssk...',
+      '...kskssssksk...',
+      '...kssssssssk...',
+      '...kssssssssk...',
+      '...kksssssskk...',
+      '.....kkkkkk.....',
       '................'
     ],
 
@@ -1299,11 +1428,26 @@ const SPR = (() => {
     return c;
   }
 
+  /* 小さいヒーロー（16x16）から 大きいヒーロー（16x21）を つくる
+     あたま（0〜8行）は そのまま、からだ（9〜13行）を たてに2倍にする */
+  function bigify(rows){
+    const out = rows.slice(0, 9);
+    for (let i = 9; i <= 13; i++){ out.push(rows[i]); out.push(rows[i]); }
+    out.push(rows[14]); out.push(rows[15]);
+    return out;                       // 21行
+  }
+
   function init(){
     for (const k in ART) {
       store[k] = build(ART[k]);
       store[k + '_f'] = flip(store[k]);
     }
+    // きのこで おおきくなった すがた
+    ['idle','walk1','walk2','jump','hurt'].forEach(k => {
+      const big = build(bigify(ART['hero_' + k]));
+      store['heroBig_' + k] = big;
+      store['heroBig_' + k + '_f'] = flip(big);
+    });
     // 質問ブロックの点滅2コマ（パレット差し替え）
     store.qblock2 = build(ART.qblock, { y:'#c08a10', Y:'#8a5e08' });
     store.qblock3 = build(ART.qblock, { y:'#8a5e08', Y:'#5e3f04' });
@@ -1495,7 +1639,8 @@ const IN = (() => {
    タイル記号
      .  空白            #  地面           =  床（石/氷）
      B  レンガ          ?  ハテナブロック  X  叩き済みブロック
-     o  コイン          e  敵:ゆきだま     E  敵:モミノコ
+     o  コイン            ?  ハテナ(コイン)  M  ハテナ(きのこ)
+     e  敵:ゆきだるま     E  敵:ツリー       r  敵:トナカイ
      [  土管(左)        ]  土管(右)
      S  プレイヤー開始   G  ゴールの旗
      d  台座(WORLD 0-0) I  封印の扉        *  幻のスター
@@ -1549,10 +1694,10 @@ const LEVELS = {
         rowOf(W, [[30,'ooo'],[66,'oo']]),
         rowOf(W, [[38,'=='],[52,'==='],[94,'oo']]),
         rowOf(W, [[13,'o'],[44,'o'],[80,'ooo']]),
-        rowOf(W, [[12,'?'],[16,'B?BB'],[43,'BB'],[72,'?B?'],[100,'===']]),
+        rowOf(W, [[12,'M'],[16,'B?BB'],[43,'BB'],[72,'MB?'],[100,'===']]),
         rowOf(W, [[27,'o'],[57,'oo'],[88,'o']]),
         rowOf(W, [[34,'==='],[63,'=='],[106,'G']]),
-        rowOf(W, [[4,'S'],[24,'e'],[45,'e'],[52,'E'],[70,'e'],[89,'E'],[98,'e'],
+        rowOf(W, [[4,'S'],[24,'e'],[45,'r'],[52,'E'],[70,'r'],[89,'E'],[98,'e'],
                   [40,'[]'],[83,'[]'],[111,'==='],[116,'====']]),
         gnd(W, [[36,37],[58,59],[85,86]]),
         gnd(W, [[36,37],[58,59],[85,86]])
@@ -1571,15 +1716,15 @@ const LEVELS = {
         rowOf(W),
         rowOf(W),
         rowOf(W, [[22,'oo'],[55,'ooo']]),
-        rowOf(W, [[18,'B?B'],[52,'BBBB']]),
+        rowOf(W, [[18,'BMB'],[52,'BBBB']]),
         rowOf(W),
         rowOf(W, [[33,'oo'],[62,'ooo']]),
         rowOf(W, [[28,'==='],[46,'==']]),
         rowOf(W, [[12,'o'],[40,'oo'],[70,'oo']]),
-        rowOf(W, [[10,'?B?'],[38,'BB'],[66,'?B?'],[78,'====']]),
+        rowOf(W, [[10,'?BM'],[38,'BB'],[66,'?B?'],[78,'====']]),
         rowOf(W, [[25,'o'],[60,'o'],[84,'ooo']]),
         rowOf(W, [[20,'=='],[57,'==='],[88,'G']]),
-        rowOf(W, [[4,'S'],[16,'e'],[36,'E'],[50,'e'],[64,'e'],[75,'E'],[30,'[]']]),
+        rowOf(W, [[4,'S'],[16,'e'],[36,'E'],[50,'r'],[64,'e'],[75,'E'],[30,'[]']]),
         gnd(W, [[23,24],[44,45],[71,72]]),
         gnd(W, [[23,24],[44,45],[71,72]])
       ]
@@ -1638,7 +1783,8 @@ const LEVELS = {
   })(),
 
   /* ============================== BONUS STAGE ============================
-     現実の3つの土管から正解を探す。A→B→C と階段状に登っていく            */
+     3つの どかんから 正解を さがす。A→B→C と 1段ずつ 登っていく
+     ※ 画面じょうぶの ヒント帯と かさならないよう 土管は 下半分に 置く     */
   bonus: (() => {
     const W = 30;
     return {
@@ -1648,14 +1794,14 @@ const LEVELS = {
         rowOf(W),
         rowOf(W),
         rowOf(W),
+        rowOf(W),
+        rowOf(W),
+        rowOf(W),
         rowOf(W, [[22,'o']]),
         rowOf(W),
-        rowOf(W, [[22,'c]']]),
-        rowOf(W, [[22,'[]']]),
-        rowOf(W, [[13,'b]'],[17,'=========']]),
-        rowOf(W, [[13,'[]']]),
-        rowOf(W, [[4,'a]'],[8,'=========']]),
-        rowOf(W, [[1,'S'],[4,'[]'],[27,'o']]),
+        rowOf(W, [[17,'==='],[22,'c]']]),
+        rowOf(W, [[8,'==='],[13,'b]'],[22,'[]']]),
+        rowOf(W, [[1,'S'],[4,'a]'],[13,'[]'],[22,'[]'],[27,'o']]),
         gnd(W),
         gnd(W)
       ]
@@ -1684,8 +1830,9 @@ const LEVELS = {
 const ENGINE = (() => {
   const TS = 16, VW = 256, VH = 224;
 
-  const SOLID = new Set(['#','=','B','?','X','d','[',']','a','b','c']);
+  const SOLID = new Set(['#','=','B','?','M','X','d','[',']','a','b','c']);
   const PIPE_IDS = { a:0, b:1, c:2 };
+  const SMALL_H = 14, BIG_H = 16;   // きのこで おおきくなったときの あたり判定
 
   let cv, ctx, buf, bctx;
   let level = null, grid = [], W = 0, H = 0;
@@ -1694,16 +1841,16 @@ const ENGINE = (() => {
   let glitchLv = 0, glitchText = null;
   let decor = [], flakes = [], stars = [];
   let particles = [], bumps = [], floaters = [];
-  let enemies = [], starEnt = null, pedestals = [], pipes = [];
+  let enemies = [], items = [], starEnt = null, pedestals = [], pipes = [];
   let touched = {}, checkpoint = null, goalPos = null, gatePos = null;
   let safeHist = [];   // 直近に地面に立っていた位置の履歴（ミス時の復帰用）
   let shakeT = 0;
 
   const events = {};
   const player = {
-    x:0, y:0, w:10, h:14, vx:0, vy:0, face:1,
+    x:0, y:0, w:10, h:SMALL_H, vx:0, vy:0, face:1,
     onGround:false, coyote:0, jumpHold:0, anim:0,
-    hurt:0, dead:0, enterPipe:0
+    hurt:0, dead:0, enterPipe:0, big:false, grow:0
   };
 
   /* ---------------- 初期化 ---------------- */
@@ -1736,7 +1883,7 @@ const ENGINE = (() => {
     cam = 0; frame = 0; freeze = false;
     glitchLv = 0; glitchText = null;
     particles = []; bumps = []; floaters = [];
-    enemies = []; starEnt = null; pedestals = []; pipes = [];
+    enemies = []; items = []; starEnt = null; pedestals = []; pipes = [];
     touched = {}; checkpoint = null; goalPos = null; gatePos = null;
     safeHist = [];
     if (!opt.keepCoins) coins = 0;
@@ -1747,8 +1894,9 @@ const ENGINE = (() => {
       for (let x = 0; x < W; x++){
         const ch = grid[y][x];
         if (ch === 'S'){ player.x = x * TS + 3; player.y = y * TS + 1; grid[y][x] = '.'; }
-        else if (ch === 'e' || ch === 'E'){
-          enemies.push(mkEnemy(ch === 'e' ? 'snow' : 'tree', x * TS + 1, y * TS + 1));
+        else if (ch === 'e' || ch === 'E' || ch === 'r'){
+          const kind = ch === 'e' ? 'snow' : (ch === 'E' ? 'tree' : 'deer');
+          enemies.push(mkEnemy(kind, x * TS + 1, y * TS + 1));
           grid[y][x] = '.';
         }
         else if (ch === 'G'){ goalPos = { x:x * TS, y:y * TS }; grid[y][x] = '.'; }
@@ -1763,13 +1911,22 @@ const ENGINE = (() => {
 
     player.vx = player.vy = 0; player.face = 1;
     player.onGround = false; player.hurt = 0; player.dead = 0; player.enterPipe = 0;
+    player.big = false; player.grow = 0; player.h = SMALL_H;
     buildDecor();
     if (level.theme === 'snow') initFlakes();
     if (level.theme === 'void' || level.theme === 'snow' || level.theme === 'bonus') initStars();
   }
 
   function mkEnemy(kind, x, y){
-    return { kind, x, y, w:14, h:14, vx: -0.42, vy:0, anim:0, flat:0, dead:false };
+    const en = { kind, x, y, w:14, h:14, vx:-0.42, vy:0, anim:0,
+                 flat:0, dead:false, hp:1, stage:0 };
+    if (kind === 'snow') en.hp = 2;            // ゆきだるまは 2かい ふむ
+    if (kind === 'deer'){ en.vx = -0.60; }     // トナカイは すこし はやい
+    return en;
+  }
+  function mkItem(kind, cx, cy){
+    return { kind, x:cx * TS + 1, y:cy * TS, w:14, h:14,
+             vx:0.55, vy:0, emerge:18, dead:false };
   }
   function mkStar(x, y){
     return { x, y, bx:x, by:y, t:Math.random() * 6, flee:0, got:false, alive:true };
@@ -1837,26 +1994,70 @@ const ENGINE = (() => {
   function shake(n){ shakeT = Math.max(shakeT, n); }
 
   /* ---------------- ブロックを叩く ---------------- */
+  function giveCoin(cx, cy){
+    coins++; SND.play('coin');
+    burst(cx * TS + 8, cy * TS + 2, '#ffd24a', 8, 1.6);
+    floatText(cx * TS + 8, cy * TS - 4, '+1', '#ffd24a');
+    if (events.onCoin) events.onCoin(coins);
+  }
+
   function hitBlock(cx, cy){
     const ch = tile(cx, cy);
-    if (ch === '?'){
-      setTile(cx, cy, 'X'); bump(cx, cy);
-      coins++; SND.play('coin');
-      burst(cx * TS + 8, cy * TS + 2, '#ffd24a', 8, 1.6);
-      floatText(cx * TS + 8, cy * TS - 4, '+1', '#ffd24a');
-      if (events.onCoin) events.onCoin(coins);
+    if (ch === '?' || ch === 'M'){
+      setTile(cx, cy, 'X'); bump(cx, cy); shockEnemies(cx, cy);
+      // M ブロックからは きのこ（もう大きいときは コイン）
+      if (ch === 'M' && !player.big){
+        items.push(mkItem('mush', cx, cy));
+        SND.play('appear');
+        floatText(cx * TS + 8, cy * TS - 4, 'ITEM', '#ff9a9a');
+      } else {
+        giveCoin(cx, cy);
+      }
       return true;
     }
     if (ch === 'B'){
-      setTile(cx, cy, '.'); SND.play('brick');
+      setTile(cx, cy, '.'); SND.play('brick'); shockEnemies(cx, cy);
       burst(cx * TS + 8, cy * TS + 8, '#b06a34', 12, 3);
       burst(cx * TS + 8, cy * TS + 8, '#7c4520', 8, 3);
       return true;
     }
     if (ch === 'X' || ch === '#' || ch === '=' || ch === 'd'){
-      bump(cx, cy); SND.play('bump'); return true;
+      bump(cx, cy); SND.play('bump'); shockEnemies(cx, cy); return true;
     }
     return false;
+  }
+
+  /* たたいた タイルの 上に いる敵に しょうげきを つたえる */
+  function shockEnemies(cx, cy, seen){
+    const bx = cx * TS, by = cy * TS;
+    let n = 0;
+    enemies.forEach(en => {
+      if (en.dead || en.flat > 0) return;
+      const feet = en.y + en.h;
+      if (en.x + en.w > bx && en.x < bx + TS && feet > by - 16 && feet < by + 8){
+        if (seen){ if (seen.has(en)) return; seen.add(en); }  // 1回の こうげきで 1ダメージ
+        hitEnemy(en); n++;
+      }
+    });
+    return n;
+  }
+
+  /* B ボタン : じめんを たたいて しょうげきはを おこす */
+  function groundSmash(){
+    const p = player;
+    const cy = Math.floor((p.y + p.h + 2) / TS);
+    const c0 = Math.floor((p.x + p.w / 2) / TS);
+    let any = false;
+    const seen = new Set();
+    for (let i = 0; i <= 2; i++){
+      const cx = c0 + p.face * i;
+      if (!isSolid(cx, cy)) continue;
+      bump(cx, cy); shockEnemies(cx, cy, seen);
+      burst(cx * TS + 8, cy * TS + 2, '#e8e8f8', 4 + i, 1.8);
+      any = true;
+    }
+    if (any){ SND.play('smash'); shake(7); }
+    return any;
   }
 
   /* ---------------- プレイヤー ---------------- */
@@ -1924,16 +2125,16 @@ const ENGINE = (() => {
       }
     }
 
-    // Bボタン : 目の前 / 真上のブロックを叩く
+    // Bボタン : 目の前 / 真上のブロック → なければ じめんを たたいて こうげき
     if (IN.justDown('hit')){
       const cyH = Math.floor((p.y + 2) / TS);
       const cxF = Math.floor((p.x + p.w / 2 + p.face * 10) / TS);
       const cxC = Math.floor((p.x + p.w / 2) / TS);
-      if (!hitBlock(cxF, cyH)) {
-        if (!hitBlock(cxC, Math.floor((p.y - 2) / TS))) {
-          if (!hitBlock(cxF, cyH + 1)) SND.play('kick');
-        }
-      }
+      let acted = hitBlock(cxF, cyH);
+      if (!acted) acted = hitBlock(cxC, Math.floor((p.y - 2) / TS));
+      if (!acted && p.onGround) acted = groundSmash();
+      if (!acted) acted = hitBlock(cxF, cyH + 1);
+      if (!acted) SND.play('kick');
     }
 
     // コイン回収
@@ -2026,7 +2227,73 @@ const ENGINE = (() => {
     return THEMES[level.theme].bgm;
   }
 
+  /* ---------------- 大きくなる / 小さくなる ---------------- */
+  function grow(){
+    const p = player;
+    SND.play('power'); shake(7);
+    burst(p.x + 5, p.y + 4, '#ffffff', 18, 2.8);
+    if (p.big){ coins++; if (events.onCoin) events.onCoin(coins); return; }
+    p.big = true; p.grow = 32; p.h = BIG_H;
+    p.y -= (BIG_H - SMALL_H);
+    if (bodySolid(p.x, p.y, p.w, p.h)) p.y += (BIG_H - SMALL_H);
+    floatText(p.x + 5, p.y - 6, 'BIG!', '#7cff8c');
+  }
+  function shrink(){
+    const p = player;
+    p.big = false; p.grow = 26; p.h = SMALL_H;
+    SND.play('shrink');
+    burst(p.x + 5, p.y + 6, '#9fe0ff', 12, 2.4);
+  }
+
+  /* ---------------- アイテム（きのこ） ---------------- */
+  function updateItems(){
+    const p = player;
+    items.forEach(it => {
+      if (it.dead) return;
+      if (it.emerge > 0){ it.emerge--; it.y -= TS / 18; return; }
+      it.vy = Math.min(MAXFALL, it.vy + GRAV);
+      it.x += it.vx;
+      if (bodySolid(it.x, it.y, it.w, it.h)){
+        const step = it.vx > 0 ? -1 : 1;
+        while (bodySolid(it.x, it.y, it.w, it.h)) it.x += step;
+        it.vx *= -1;
+      }
+      if (it.x < 0 || it.x > W * TS - it.w) it.vx *= -1;
+      it.y += it.vy;
+      if (bodySolid(it.x, it.y, it.w, it.h)){
+        if (it.vy > 0){ while (bodySolid(it.x, it.y, it.w, it.h)) it.y -= 1; }
+        else { while (bodySolid(it.x, it.y, it.w, it.h)) it.y += 1; }
+        it.vy = 0;
+      }
+      if (it.y > H * TS + 40){ it.dead = true; return; }
+      if (p.dead || p.enterPipe) return;
+      if (p.x + p.w > it.x && p.x < it.x + it.w &&
+          p.y + p.h > it.y && p.y < it.y + it.h){
+        it.dead = true; grow();
+      }
+    });
+    items = items.filter(i => !i.dead);
+  }
+
   /* ---------------- 敵 ---------------- */
+  /* 敵に 1ダメージ。ゆきだるまは 1回目で からだ だけに なる */
+  function hitEnemy(en){
+    if (en.dead || en.flat > 0) return;
+    en.hp--;
+    if (en.hp > 0){
+      en.stage = 1;
+      en.vx = en.vx > 0 ? 0.52 : -0.52;
+      SND.play('stomp'); shake(4);
+      burst(en.x + 7, en.y + 2, '#ffffff', 14, 2.8);
+      floatText(en.x + 7, en.y - 4, 'x1', '#9fe0ff');
+    } else {
+      en.flat = 26; en.vx = 0;
+      SND.play('stomp');
+      burst(en.x + 7, en.y + 6, '#ffffff', 10, 2.4);
+      floatText(en.x + 7, en.y - 2, '100', '#fff');
+    }
+  }
+
   function updateEnemies(){
     const p = player;
     enemies.forEach(en => {
@@ -2062,12 +2329,10 @@ const ENGINE = (() => {
       if (p.x + p.w > en.x + 1 && p.x < en.x + en.w - 1 &&
           p.y + p.h > en.y + 2 && p.y < en.y + en.h){
         if (p.vy > 0.8 && p.y + p.h < en.y + en.h * 0.75){
-          en.flat = 26; en.vx = 0;
+          hitEnemy(en);
           p.vy = -5.4; p.jumpHold = 0;
-          SND.play('stomp'); coins += 0;
-          burst(en.x + 7, en.y + 6, '#ffffff', 10, 2.4);
-          floatText(en.x + 7, en.y - 2, '100', '#fff');
         } else if (p.hurt === 0){
+          if (p.big) shrink();          // 大きいときは 小さくなるだけ
           p.hurt = 72; SND.play('hurt'); shake(10);
           p.vx = (p.x < en.x ? -2.2 : 2.2); p.vy = -3.2;
           if (events.onHurt) events.onHurt();
@@ -2116,8 +2381,10 @@ const ENGINE = (() => {
     frame++;
     if (shakeT > 0) shakeT--;
     if (!freeze){
+      if (player.grow > 0) player.grow--;
       updatePlayer();
       updateEnemies();
+      updateItems();
       updateStar();
     }
     // パーティクル
@@ -2224,7 +2491,9 @@ const ENGINE = (() => {
           case '=': SPR.draw(g, th.plat, sx, sy); break;
           case 'B': SPR.draw(g, 'brick', sx, sy); break;
           case 'X': SPR.draw(g, 'used', sx, sy); break;
-          case '?': SPR.draw(g, frame % 48 < 30 ? 'qblock' : (frame % 48 < 39 ? 'qblock2' : 'qblock3'), sx, sy); break;
+          // M は 中身が きのこ の ハテナブロック（見た目は 同じ）
+          case '?': case 'M':
+            SPR.draw(g, frame % 48 < 30 ? 'qblock' : (frame % 48 < 39 ? 'qblock2' : 'qblock3'), sx, sy); break;
           case 'o': SPR.draw(g, frame % 40 < 26 ? 'coin1' : 'coin2', sx, sy); break;
           case 'd': {
             SPR.draw(g, 'pedestal', sx, sy);
@@ -2289,9 +2558,19 @@ const ENGINE = (() => {
     enemies.forEach(en => {
       const sx = en.x - cam - 1, sy = en.y - 1;
       if (sx < -20 || sx > VW + 20) return;
-      const base = en.kind === 'snow' ? 'snow' : 'tree';
+      const base = en.kind;                       // snow / tree / deer
+      const step = Math.floor(en.anim) % 2 ? '2' : '1';
       if (en.flat > 0) SPR.draw(g, base + '_flat', sx, sy);
-      else SPR.draw(g, base + (Math.floor(en.anim) % 2 ? '_walk2' : '_walk1'), sx, sy, en.vx > 0);
+      else if (en.kind === 'snow' && en.stage === 1)
+        SPR.draw(g, 'snow_body' + step, sx, sy, en.vx > 0);
+      else SPR.draw(g, base + '_walk' + step, sx, sy, en.vx > 0);
+    });
+
+    // きのこ
+    items.forEach(it => {
+      const sx = it.x - cam - 1, sy = it.y - 1;
+      if (sx < -20 || sx > VW + 20) return;
+      SPR.draw(g, 'mushroom', sx, sy);
     });
 
     if (starEnt && starEnt.alive){
@@ -2307,11 +2586,14 @@ const ENGINE = (() => {
     // プレイヤー
     const p = player;
     if (!(p.hurt > 0 && frame % 6 < 3)){
-      let name = 'hero_idle';
-      if (p.dead > 0) name = 'hero_hurt';
-      else if (!p.onGround) name = 'hero_jump';
-      else if (Math.abs(p.vx) > 0.2) name = (Math.floor(p.anim) % 2 ? 'hero_walk2' : 'hero_walk1');
-      SPR.draw(g, name, p.x - cam - 3, p.y - 1, p.face < 0);
+      // 変身中は 大小が 点滅する
+      const big = p.grow > 0 ? (frame % 6 < 3 ? p.big : !p.big) : p.big;
+      let pose = 'idle';
+      if (p.dead > 0) pose = 'hurt';
+      else if (!p.onGround) pose = 'jump';
+      else if (Math.abs(p.vx) > 0.2) pose = (Math.floor(p.anim) % 2 ? 'walk2' : 'walk1');
+      const name = (big ? 'heroBig_' : 'hero_') + pose;
+      SPR.draw(g, name, p.x - cam - 3, p.y + p.h - (big ? 21 : 15), p.face < 0);
     }
 
     particles.forEach(q => {
@@ -2382,6 +2664,8 @@ const ENGINE = (() => {
     get level(){ return level; },
     get cam(){ return cam; },
     get pedestals(){ return pedestals; },
+    get items(){ return items; },
+    get enemies(){ return enemies; },
     get starEntity(){ return starEnt; },
     setFreeze(v){ freeze = v; },
     isFrozen(){ return freeze; },
@@ -2447,6 +2731,7 @@ const SCENE = (() => {
       e.text.classList.remove('hidden');
       e.text.classList.toggle('overlay-endtop', opt.pos === 'top');
       e.textBody.parentElement.classList.toggle('ending', !!opt.small);
+      this.syncTextPos();
       if (opt.type){
         e.textBody.textContent = '';
         const plain = html;
@@ -2463,10 +2748,24 @@ const SCENE = (() => {
       if (opt.ms) { clearTimeout(this._hideT); this._hideT = setTimeout(() => this.hide(), opt.ms); }
     },
     hide(){ clearInterval(this._typer); this.el.text.classList.add('hidden'); },
-    hint(html){
-      if (!html){ this.el.hint.classList.add('hidden'); return; }
-      this.el.hint.classList.remove('hidden');
-      this.el.hintBody.innerHTML = html;
+
+    /* ヒント表示。opt.bar = true で 画面じょうぶの よこ帯に する
+       （ボーナスの土管に かぶらないように するため）        */
+    hint(html, opt){
+      const e = this.el;
+      this._hintOn = !!html;
+      if (!html){ e.hint.classList.add('hidden'); this.syncTextPos(); return; }
+      e.hint.classList.toggle('hint-bar', !!(opt && opt.bar));
+      e.hint.classList.toggle('overlay-top', !(opt && opt.bar));
+      e.hint.classList.remove('hidden');
+      e.hintBody.innerHTML = html;
+      this.syncTextPos();
+    },
+    /* ヒントが出ているあいだ、本文は 画面の下に 逃がして かさなりを ふせぐ */
+    syncTextPos(){
+      const t = this.el.text;
+      const end = t.classList.contains('overlay-endtop');
+      t.classList.toggle('overlay-low', !end && !!this._hintOn);
     },
     fade(a, ms){
       this.el.fader.style.transition = 'opacity ' + (ms || 250) + 'ms linear';
@@ -2727,7 +3026,7 @@ const SCENE = (() => {
     /* ---------- WORLD 1-1 ---------- */
     '1-1': {
       enter(s){
-        UI.say('→ を おして すすもう\nA ボタンで ジャンプ / B で ブロックを たたく', { ms:3800 });
+        UI.say('→ を おして すすもう\nA : ジャンプ（てきを ふむ）\nB : ブロックや じめんを たたいて こうげき', { ms:5200 });
       },
       update(s){
         if (s.done) return;
@@ -2817,8 +3116,8 @@ const SCENE = (() => {
       enter(s){
         ENGINE.level.hudRight = 'A1 B2 C3';
         UI.hint(CONFIG.bonus.hints.join('<br>') +
-                '<br><br>▼ どかんの うえで ↓（下ボタン）');
-        UI.say('スターは げんじつの どかんの なかに ある。\n3つの どかんから ただしい ものを えらべ。', { ms:4600 });
+                '<br>▼ どかんの うえで ↓（下ボタン）', { bar:true });
+        UI.say('スターは 3つの どかんの どれかに ある。\nヒントから ただしい どかんを えらべ。', { ms:4600 });
       },
       update(s){ }
     }
@@ -2928,14 +3227,14 @@ const SCENE = (() => {
         setTimeout(() => {
           UI.say('アイテムの てんそうが かんりょうしました', { type:true, speed:58, then: () => {
             setTimeout(() => {
-              UI.say('てんそうさき : <span class="err">げんじつ せかい</span>', { type:false });
+              UI.say('てんそうさき : <span class="err">3つの どかんの どれか</span>', { type:false });
               SND.play('starLost');
               setTimeout(() => {
-                UI.say('スターは がめんの そとへ きえた。\nBONUS STAGE へ…', { ms:3000 });
+                UI.say('スターは どかんの なかへ きえた。\nBONUS STAGE へ…', { ms:3000 });
                 setTimeout(() => {
                   UI.fade(1, 500);
                   setTimeout(() => { UI.fade(0, 400);
-                    go(CARD, { next:'bonus', title:'BONUS STAGE', sub:'FIND THE REAL PIPE', coins:ENGINE.coins }); }, 560);
+                    go(CARD, { next:'bonus', title:'BONUS STAGE', sub:'WHICH PIPE ?', coins:ENGINE.coins }); }, 560);
                 }, 2600);
               }, 1800);
             }, 500);
