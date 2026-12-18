@@ -1,5 +1,5 @@
 /* WORLD 0-0 オフライン用 Service Worker（自動生成） */
-const CACHE = 'world00-970fcfeac12d';
+const CACHE = 'world00-81bc6be07785';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

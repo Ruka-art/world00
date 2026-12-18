@@ -533,7 +533,8 @@ const FONT = (() => {
    外部音源ファイルなし。すべて波形合成。
    ===================================================================== */
 const SND = (() => {
-  let ctx = null, master = null, sfxBus = null, bgmBus = null;
+  const VOL = 0.9;        // 全体の おおきさ（0〜1）
+  let ctx = null, master = null, sfxBus = null, bgmBus = null, comp = null;
   let muted = false, ready = false;
   let noiseBuf = null;
 
@@ -543,18 +544,25 @@ const SND = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
-    master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
-    bgmBus = ctx.createGain(); bgmBus.gain.value = 0.34; bgmBus.connect(master);
+    // 音が ぶつかっても われないように、最後に コンプレッサを 通す
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 6;
+    comp.attack.value = 0.003; comp.release.value = 0.18;
+    comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = VOL; master.connect(comp);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 1.0; sfxBus.connect(master);
+    bgmBus = ctx.createGain(); bgmBus.gain.value = 0.72; bgmBus.connect(master);
     // ノイズ音源
     const len = ctx.sampleRate * 0.5;
     noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     ready = true;
+    // iOS / Safari では つくった直後に 止まっていることがある
+    if (ctx.state === 'suspended') ctx.resume();
   }
   function resume(){ if (ctx && ctx.state === 'suspended') ctx.resume(); }
-  function setMuted(m){ muted = m; if (master) master.gain.value = m ? 0 : 0.55; }
+  function setMuted(m){ muted = m; if (master) master.gain.value = m ? 0 : VOL; }
   function isMuted(){ return muted; }
 
   /* ---------- 基本波形 ---------- */
@@ -735,10 +743,10 @@ const SND = (() => {
       if (!n || n === '.' || n === '-') return;
       if (track === 'perc'){
         if (muted) return;
-        if (n === 'h') noise({filter:'highpass', f:5000, d:0.04, v:0.07, delay:t});
-        else if (n === 'n') noise({filter:'bandpass', f:1600, f2:300, d:0.14, v:0.1, delay:t});
-        else if (n === 'b'){ tone({type:'triangle', f:1568, d:0.5, v:0.08, delay:t, bus:bgmBus});
-                             tone({type:'triangle', f:2093, d:0.4, v:0.05, delay:t, bus:bgmBus}); }
+        if (n === 'h') noise({filter:'highpass', f:5000, d:0.04, v:0.11, delay:t});
+        else if (n === 'n') noise({filter:'bandpass', f:1600, f2:300, d:0.14, v:0.15, delay:t});
+        else if (n === 'b'){ tone({type:'triangle', f:1568, d:0.5, v:0.13, delay:t, bus:bgmBus});
+                             tone({type:'triangle', f:2093, d:0.4, v:0.08, delay:t, bus:bgmBus}); }
         return;
       }
       let len = dur * 0.92, k = 1;
@@ -750,9 +758,9 @@ const SND = (() => {
       const now = ctx.currentTime;
       while (seq.next < now + 0.22){
         const t = Math.max(0, seq.next - now);
-        voice('lead', t, 'square', 0.17);
-        voice('bass', t, 'triangle', 0.22);
-        voice('perc', t, 'square', 0.1);
+        voice('lead', t, 'square', 0.26);
+        voice('bass', t, 'triangle', 0.30);
+        voice('perc', t, 'square', 0.16);
         seq.step++;
         seq.next += dur;
         const L = (song.lead || []).length;
@@ -1844,13 +1852,14 @@ const ENGINE = (() => {
   let enemies = [], items = [], starEnt = null, pedestals = [], pipes = [];
   let touched = {}, checkpoint = null, goalPos = null, gatePos = null;
   let safeHist = [];   // 直近に地面に立っていた位置の履歴（ミス時の復帰用）
+  let pipeAnim = null; // 土管に入る演出 { cx, cy, phase, t, stay, saveX, saveY }
   let shakeT = 0;
 
   const events = {};
   const player = {
     x:0, y:0, w:10, h:SMALL_H, vx:0, vy:0, face:1,
     onGround:false, coyote:0, jumpHold:0, anim:0,
-    hurt:0, dead:0, enterPipe:0, big:false, grow:0
+    hurt:0, dead:0, big:false, grow:0
   };
 
   /* ---------------- 初期化 ---------------- */
@@ -1910,7 +1919,7 @@ const ENGINE = (() => {
     pipes.sort((a, b) => a.id - b.id);
 
     player.vx = player.vy = 0; player.face = 1;
-    player.onGround = false; player.hurt = 0; player.dead = 0; player.enterPipe = 0;
+    player.onGround = false; player.hurt = 0; player.dead = 0; pipeAnim = null;
     player.big = false; player.grow = 0; player.h = SMALL_H;
     buildDecor();
     if (level.theme === 'snow') initFlakes();
@@ -2070,7 +2079,20 @@ const ENGINE = (() => {
       if (p.dead === 1) respawn();
       return;
     }
-    if (p.enterPipe > 0){ p.enterPipe--; p.y += 1.1; return; }
+    /* 土管に入る演出。おりきったら、正解の土管なら中にとどまり、
+       はずれなら そのまま出てくる */
+    if (pipeAnim){
+      const a = pipeAnim;
+      p.vx = 0; p.vy = 0;
+      if (a.phase === 'down'){
+        if (a.t > 0){ a.t--; p.y += 1.1; }
+        else if (!a.stay){ a.phase = 'up'; a.t = 26; SND.play('pipe'); }
+      } else {
+        if (a.t > 0){ a.t--; p.y -= 1.1; }
+        else { p.x = a.saveX; p.y = a.saveY; pipeAnim = null; }
+      }
+      return;
+    }
 
     const L = IN.down('left'), R = IN.down('right');
     if (p.hurt > 0) p.hurt--;
@@ -2161,24 +2183,31 @@ const ENGINE = (() => {
           if (events.onPedestal) events.onPedestal(idx);
         }
       }
-      // ボーナスの土管に乗って↓
-      if (IN.justDown('down')){
-        const fy2 = Math.floor((p.y + p.h + 1) / TS);
-        for (let cx = x0 - 1; cx <= x1; cx++){
-          const pp = pipes.find(q => (q.cx === cx || q.cx === cx - 1) && q.cy === fy2);
-          if (pp){
-            p.enterPipe = 26; SND.play('pipe');
-            if (events.onPipe) events.onPipe(pp.id);
-            break;
-          }
-        }
-      }
       // チェックポイント
       if (p.x > W * TS * 0.45) checkpoint = { x:p.x, y:p.y };
       // 安全地点の記録（落ちても少し手前からやり直せるように）
       if (frame % 6 === 0){
         safeHist.push({ x:p.x, y:p.y });
         if (safeHist.length > 12) safeHist.shift();
+      }
+    }
+
+    // ボーナスの土管に乗って↓
+    //（onGround は 立っていても ちらつくので coyote で 判定する）
+    if (IN.justDown('down') && p.coyote > 0 && p.vy >= -0.2 && !pipeAnim){
+      const fy2 = Math.floor((p.y + p.h + 1) / TS);
+      for (let cx = x0 - 1; cx <= x1; cx++){
+        const pp = pipes.find(q => (q.cx === cx || q.cx === cx - 1) && q.cy === fy2);
+        if (pp){
+          // 土管（よこ2タイル）の まんなかに そろえてから もぐる
+          p.x = (pp.cx + 1) * TS - p.w / 2;
+          p.vx = 0; p.vy = 0; p.face = 1;
+          const stay = events.onPipe ? !!events.onPipe(pp.id) : false;
+          pipeAnim = { cx:pp.cx, cy:pp.cy, phase:'down', t:26, stay:stay,
+                       saveX:(pp.cx + 1) * TS - p.w / 2, saveY:pp.cy * TS - p.h };
+          SND.play('pipe');
+          break;
+        }
       }
     }
 
@@ -2266,7 +2295,7 @@ const ENGINE = (() => {
         it.vy = 0;
       }
       if (it.y > H * TS + 40){ it.dead = true; return; }
-      if (p.dead || p.enterPipe) return;
+      if (p.dead || pipeAnim) return;
       if (p.x + p.w > it.x && p.x < it.x + it.w &&
           p.y + p.h > it.y && p.y < it.y + it.h){
         it.dead = true; grow();
@@ -2325,7 +2354,7 @@ const ENGINE = (() => {
       if (en.y > H * TS + 40){ en.dead = true; return; }
 
       // プレイヤーとの接触
-      if (p.dead || p.enterPipe) return;
+      if (p.dead || pipeAnim) return;
       if (p.x + p.w > en.x + 1 && p.x < en.x + en.w - 1 &&
           p.y + p.h > en.y + 2 && p.y < en.y + en.h){
         if (p.vy > 0.8 && p.y + p.h < en.y + en.h * 0.75){
@@ -2475,71 +2504,75 @@ const ENGINE = (() => {
     }
   }
 
-  function drawTiles(g){
+  /* タイル1枚を描く。土管の前面を 描きなおすのにも つかう */
+  function drawTileAt(g, cx, cy){
+    if (cy < 0 || cy >= H || cx < 0 || cx >= W) return;
     const th = THEMES[level.theme];
+    const ch = grid[cy][cx];
+    if (ch === '.' || ch === 'S' || ch === 'G') return;
+    const bz = bumps.find(b => b.cx === cx && b.cy === cy);
+    const sy = cy * TS - (bz ? Math.round(Math.sin((10 - bz.t) / 10 * Math.PI) * 5) : 0);
+    const sx = cx * TS - cam;
+    switch (ch){
+      case '#': SPR.draw(g, th.ground, sx, sy); break;
+      case '=': SPR.draw(g, th.plat, sx, sy); break;
+      case 'B': SPR.draw(g, 'brick', sx, sy); break;
+      case 'X': SPR.draw(g, 'used', sx, sy); break;
+      // M は 中身が きのこ の ハテナブロック（見た目は 同じ）
+      case '?': case 'M':
+        SPR.draw(g, frame % 48 < 30 ? 'qblock' : (frame % 48 < 39 ? 'qblock2' : 'qblock3'), sx, sy); break;
+      case 'o': SPR.draw(g, frame % 40 < 26 ? 'coin1' : 'coin2', sx, sy); break;
+      case 'd': {
+        SPR.draw(g, 'pedestal', sx, sy);
+        const pd = pedestals.find(q => q.cx === cx && q.cy === cy);
+        const idx = pedestals.indexOf(pd);
+        const cf = CONFIG.cipher.coins[idx];
+        const glow = pd && pd.lit;
+        g.fillStyle = glow ? 'rgba(255,210,74,.22)' : 'rgba(160,112,224,.14)';
+        g.fillRect(sx - 4, sy - 22, 24, 24);
+        if (cf){
+          if (glow) SPR.draw(g, 'sym_' + cf.symbol, sx, sy - 20 + Math.sin(frame * .07) * 2);
+          else {
+            g.globalAlpha = .35;
+            SPR.draw(g, 'sym_' + cf.symbol, sx, sy - 20);
+            g.globalAlpha = 1;
+          }
+          FONT.drawCenter(g, String(idx + 1), sx + 8, sy + 5, glow ? '#ffd24a' : '#6a6a90', 1);
+        }
+        break;
+      }
+      case 'I': {
+        // 封印の扉
+        const t = Math.sin(frame * .06) * .5 + .5;
+        g.fillStyle = '#1a1030'; g.fillRect(sx, sy, 16, 16);
+        g.fillStyle = 'rgba(160,112,224,' + (0.35 + t * 0.45).toFixed(2) + ')';
+        g.fillRect(sx + 1, sy, 14, 16);
+        g.fillStyle = '#d0b0ff';
+        g.fillRect(sx + 1, sy, 14, 1); g.fillRect(sx + 1, sy + 15, 14, 1);
+        break;
+      }
+      case '[': case ']': case 'a': case 'b': case 'c': {
+        const isLeft = (ch !== ']');
+        const above = tile(cx, cy - 1);
+        const lip = !(above === '[' || above === ']' || PIPE_IDS[above] != null);
+        SPR.draw(g, (lip ? 'pipeLip' : 'pipeBody') + (isLeft ? 'L' : 'R'), sx, sy);
+        if (PIPE_IDS[ch] != null && lip){
+          // 看板には 記号と ばんごうを 併記する（A1 / B2 / C3）
+          const label = ['A','B','C'][PIPE_IDS[ch]] + (PIPE_IDS[ch] + 1);
+          g.fillStyle = '#101018'; g.fillRect(sx + 8, sy - 15, 17, 13);
+          g.fillStyle = '#ffd24a'; g.fillRect(sx + 8, sy - 15, 17, 1);
+          FONT.drawCenter(g, label, sx + 17, sy - 12, '#ffd24a', 1);
+        }
+        break;
+      }
+    }
+  }
+
+  function drawTiles(g){
     const x0 = Math.max(0, Math.floor(cam / TS) - 1);
     const x1 = Math.min(W - 1, Math.floor((cam + VW) / TS) + 1);
     for (let cy = 0; cy < H; cy++){
-      for (let cx = x0; cx <= x1; cx++){
-        const ch = grid[cy][cx];
-        if (ch === '.' || ch === 'S' || ch === 'G') continue;
-        const bz = bumps.find(b => b.cx === cx && b.cy === cy);
-        const sy = cy * TS - (bz ? Math.round(Math.sin((10 - bz.t) / 10 * Math.PI) * 5) : 0);
-        const sx = cx * TS - cam;
-        switch (ch){
-          case '#': SPR.draw(g, th.ground, sx, sy); break;
-          case '=': SPR.draw(g, th.plat, sx, sy); break;
-          case 'B': SPR.draw(g, 'brick', sx, sy); break;
-          case 'X': SPR.draw(g, 'used', sx, sy); break;
-          // M は 中身が きのこ の ハテナブロック（見た目は 同じ）
-          case '?': case 'M':
-            SPR.draw(g, frame % 48 < 30 ? 'qblock' : (frame % 48 < 39 ? 'qblock2' : 'qblock3'), sx, sy); break;
-          case 'o': SPR.draw(g, frame % 40 < 26 ? 'coin1' : 'coin2', sx, sy); break;
-          case 'd': {
-            SPR.draw(g, 'pedestal', sx, sy);
-            const pd = pedestals.find(q => q.cx === cx && q.cy === cy);
-            const idx = pedestals.indexOf(pd);
-            const cf = CONFIG.cipher.coins[idx];
-            const glow = pd && pd.lit;
-            g.fillStyle = glow ? 'rgba(255,210,74,.22)' : 'rgba(160,112,224,.14)';
-            g.fillRect(sx - 4, sy - 22, 24, 24);
-            if (cf){
-              if (glow) SPR.draw(g, 'sym_' + cf.symbol, sx, sy - 20 + Math.sin(frame * .07) * 2);
-              else {
-                g.globalAlpha = .35;
-                SPR.draw(g, 'sym_' + cf.symbol, sx, sy - 20);
-                g.globalAlpha = 1;
-              }
-              FONT.drawCenter(g, String(idx + 1), sx + 8, sy + 5, glow ? '#ffd24a' : '#6a6a90', 1);
-            }
-            break;
-          }
-          case 'I': {
-            // 封印の扉
-            const t = Math.sin(frame * .06) * .5 + .5;
-            g.fillStyle = '#1a1030'; g.fillRect(sx, sy, 16, 16);
-            g.fillStyle = 'rgba(160,112,224,' + (0.35 + t * 0.45).toFixed(2) + ')';
-            g.fillRect(sx + 1, sy, 14, 16);
-            g.fillStyle = '#d0b0ff';
-            g.fillRect(sx + 1, sy, 14, 1); g.fillRect(sx + 1, sy + 15, 14, 1);
-            break;
-          }
-          case '[': case ']': case 'a': case 'b': case 'c': {
-            const isLeft = (ch !== ']');
-            const above = tile(cx, cy - 1);
-            const lip = !(above === '[' || above === ']' || PIPE_IDS[above] != null);
-            SPR.draw(g, (lip ? 'pipeLip' : 'pipeBody') + (isLeft ? 'L' : 'R'), sx, sy);
-            if (PIPE_IDS[ch] != null && lip){
-              // 看板には 記号と ばんごうを 併記する（A1 / B2 / C3）
-              const label = ['A','B','C'][PIPE_IDS[ch]] + (PIPE_IDS[ch] + 1);
-              g.fillStyle = '#101018'; g.fillRect(sx + 8, sy - 15, 17, 13);
-              g.fillStyle = '#ffd24a'; g.fillRect(sx + 8, sy - 15, 17, 1);
-              FONT.drawCenter(g, label, sx + 17, sy - 12, '#ffd24a', 1);
-            }
-            break;
-          }
-        }
-      }
+      for (let cx = x0; cx <= x1; cx++) drawTileAt(g, cx, cy);
     }
     // ゴールの旗
     if (goalPos && !level.goalGone){
@@ -2551,6 +2584,17 @@ const ENGINE = (() => {
         const img = SPR.get('flag');
         if (img) g.drawImage(img, 0, i, 16, 1, sx - 2, goalPos.y - 16 + i, 16, 1);
       }
+    }
+  }
+
+  /* 土管に入っている あいだは、その土管を プレイヤーより あとに 描く。
+     こうしないと 主人公が 土管の手前を すべり落ちて見える */
+  function drawPipeFront(g){
+    if (!pipeAnim) return;
+    const a = pipeAnim;
+    for (let cy = a.cy; cy < H; cy++){
+      drawTileAt(g, a.cx, cy);
+      drawTileAt(g, a.cx + 1, cy);
     }
   }
 
@@ -2628,6 +2672,7 @@ const ENGINE = (() => {
     drawBg(g);
     drawTiles(g);
     drawEntities(g);
+    drawPipeFront(g);
     drawHud(g);
 
     // 画面へ合成（グリッチ時は走査線をずらす）
@@ -3244,12 +3289,14 @@ const SCENE = (() => {
     }
 
     if (key === 'bonus'){
+      /* true を かえすと 主人公は 土管の中に とどまる（＝正解）。
+         false なら もぐったあと そのまま 出てくる */
       E.onPipe = (id) => {
-        if (st.done) return;
+        if (st.done) return true;
         if (id !== CONFIG.bonus.correct){
-          SND.play('error');
-          UI.say(CONFIG.bonus.wrong, { ms:2200 });
-          return;
+          // もぐりきってから「からっぽ」を 出す
+          setTimeout(() => { SND.play('error'); UI.say(CONFIG.bonus.wrong, { ms:2200 }); }, 440);
+          return false;
         }
         SND.play('appear');
         setTimeout(() => {
@@ -3270,6 +3317,7 @@ const SCENE = (() => {
             }
           });
         }, 420);
+        return true;
       };
     }
   }
@@ -3341,6 +3389,7 @@ const SCENE = (() => {
     const boot = document.getElementById('boot');
     boot.classList.add('gone');
     SND.init();
+    SND.resume();
     SND.setMuted(!!CONFIG.options.startMuted);
     syncSoundBtn();
     SCENE.boot(cv);
@@ -3388,6 +3437,11 @@ const SCENE = (() => {
     // iOS の二本指ズーム抑止
     document.addEventListener('gesturestart', e => e.preventDefault());
     document.addEventListener('dblclick', e => e.preventDefault());
+
+    // iOS などで 音が 止まったままになる対策（最初の操作で かならず起こす）
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
+      document.addEventListener(ev, () => SND.resume(), { passive:true });
+    });
 
     requestAnimationFrame(loop);
   });
